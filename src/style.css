@@ -89,18 +89,38 @@ button:focus-visible {
   outline: 4px solid white;
   outline-offset: 5px;
 }
+/* 最上段は左右の端から一つの行として配置。SVG の固有幅は行幅に含めない。 */
+#game {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-x: max(2.6vw, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --bar-top: max(var(--safe-top), 3.4vh);
+  --control: clamp(42px, 6.9vh, 72px);
+  --control-gap: clamp(7px, 1vw, 18px);
+  --bar-end: calc(var(--bar-top) + var(--control) + 12px);
+}
+#topbar {
+  position: absolute;
+  z-index: 2;
+  top: var(--bar-top);
+  left: var(--safe-x);
+  right: var(--safe-x);
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
 nav,
 #best {
-  position: absolute;
-  top: max(env(safe-area-inset-top), 3.4vh);
-  z-index: 2;
   display: flex;
   align-items: center;
-  height: clamp(42px, 6.9vh, 72px);
-  gap: clamp(7px, 1vw, 18px);
+  height: var(--control);
+  white-space: nowrap;
 }
 nav {
-  right: max(env(safe-area-inset-right), 2.6vw);
+  margin-left: auto;
+  flex: 0 0 auto;
+  gap: var(--control-gap);
 }
 .round,
 #best {
@@ -113,13 +133,17 @@ nav {
     0 6px 8px #50270a42;
 }
 .round {
-  height: 100%;
-  aspect-ratio: 1;
+  flex: 0 0 var(--control);
+  width: var(--control);
+  height: var(--control);
+  min-width: 0;
   padding: 0;
   font: 1000 clamp(26px, 4.4vh, 48px) / 1 Arial;
 }
 .round svg {
   width: 58%;
+  height: 58%;
+  min-width: 0;
   fill: none;
   stroke: currentColor;
   stroke-width: 3.4;
@@ -127,13 +151,15 @@ nav {
   stroke-linejoin: round;
 }
 #best {
-  left: max(env(safe-area-inset-left), 2.6vw);
+  flex: 0 1 auto;
   padding: 0 0.9em 0.12em 0.64em;
   gap: 0.34em;
   font-size: clamp(15px, 2.25vh, 28px);
 }
 #best svg {
-  height: 70%;
+  width: calc(var(--control) * 0.66);
+  height: calc(var(--control) * 0.66);
+  flex: none;
   filter: drop-shadow(0 2px 0 #bc6316);
 }
 b {
@@ -285,9 +311,7 @@ dialog .primary {
     margin-top: 20vh;
     font-size: 15vw;
   }
-  nav,
   #best {
-    height: 42px;
     border-width: 2px;
   }
   .round {
@@ -301,6 +325,6 @@ dialog .primary {
     font-size: min(7vw, 4.4vh);
   }
   #count {
-    margin-top: 14vh;
+    margin-top: max(14vh, var(--bar-end));
   }
 }

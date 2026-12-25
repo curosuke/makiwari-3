@@ -159,17 +159,14 @@ h1 {
     width: 67vw;
     top: 8.5%;
   }
-  .round,
-  #best {
-    height: min(6.4vw, 50px);
+  #game {
+    --control: clamp(34px, 6.4vw, 50px);
+    --bar-top: max(var(--safe-top), 1.65vh);
   }
   #best {
     font-size: min(2.2vw, 17px);
   }
-  nav,
-  #best {
-    top: 2.2%;
-  }
+
 }
 @media (max-aspect-ratio: 4/5) {
   h1 {
@@ -188,14 +185,9 @@ h1 {
   #best {
     font-size: clamp(12px, 3.65vw, 17px);
   }
-  nav,
-  #best {
-    top: max(2.7vh, env(safe-area-inset-top));
-  }
-  .round,
-  #best,
-  nav {
-    height: clamp(36px, 11vw, 52px);
+  #game {
+    --control: clamp(38px, 11vw, 52px);
+    --bar-top: max(2.7vh, var(--safe-top));
   }
   .round {
     font-size: 6.6vw;
@@ -243,10 +235,9 @@ h1 {
     font-size: 1.6em;
     margin-bottom: 0.45em;
   }
+  #game { --control: 36px; }
   .round,
-  #best,
-  nav {
-    height: 36px;
+  #best {
     border-width: 2px;
   }
   #best {
@@ -265,28 +256,53 @@ h1 {
     transition: none !important;
   }
 }
-/* 4桁の記録、横持ち、小窓でも操作とロゴを分離する。 */
-@media (min-aspect-ratio:4/5) and (max-aspect-ratio:8/5) {
-  #bestName { display:none }
+/* 縦持ちでは見出しと本数を必ず操作列の下に置く。横持ちは同じ行の中央に収める。 */
+@media (max-aspect-ratio: 4/5) {
+  h1 {
+    top: max(19%, var(--bar-end));
+    width: min(97vw, calc((50vh - 20vw - var(--bar-end) - 5px) * 3.8));
+  }
+  #count { font-size: clamp(18px, calc((36vh - var(--bar-end) - 28px) / 1.85), 9vw); }
+  #game[data-mode='festival'] #party { top: max(18%, var(--bar-end)); }
 }
-@media (min-aspect-ratio:13/10) and (max-aspect-ratio:8/5) {
-  h1 { width:min(54vw,86vh);top:3.2% }
+@media (max-aspect-ratio: 4/5) and (min-aspect-ratio: 2/3) {
+  h1 { top: max(14%, var(--bar-end)); max-width: 90vw; }
 }
-@media (min-aspect-ratio:4/5) and (max-aspect-ratio:13/10) {
-  h1 { width:min(66vw,65vh);top:9% }
-  nav,#best { top:1.65% }
+@media (max-width: 350px), (min-aspect-ratio: 4/5) and (max-width: 960px),
+       (min-aspect-ratio: 4/5) and (max-aspect-ratio: 8/5) {
+  #bestName { display: none; }
+  #best { padding: 0 0.6em; gap: 0.2em; }
 }
-@media (min-aspect-ratio:4/5) and (max-width:582px) {
-  #best, nav, .round { height:30px }
-  #best, nav { top:1.7% }
-  .round { font-size:19px }
-  h1 { width:min(65vw,53vh);top:11.5% }
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) {
+  h1 {
+    top: max(9%, var(--bar-end));
+    width: min(66vw, 65vh, calc((26vh - var(--bar-end)) * 3.8));
+  }
 }
-@media (max-aspect-ratio:4/5) and (min-aspect-ratio:2/3) {
-  h1 { top:14%;width:90vw }
+@media (min-aspect-ratio: 4/5) and (max-width: 720px) {
+  #best { font-size: clamp(11px, 2.25vh, 15px); }
 }
-@media (min-aspect-ratio:4/5) and (max-height:350px) {
-  #entry {bottom:2%}
-  #entry .hint {font-size:11px}
-  #start {font-size:4.4vh}
+@media (min-aspect-ratio: 4/5) and (max-width: 582px) {
+  #game { --control: 32px; --bar-top: max(var(--safe-top), 1.7vh); }
+  .round { font-size: 19px; }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) and (max-width: 560px) {
+  #count { margin-top: var(--bar-end); font-size: min(5.1vh, 6vw); }
+  #game[data-mode='festival'] #party { top: var(--bar-end); font-size: 4.4vh; }
+  #meter { margin-top: 0.5vh; }
+}
+@media (min-aspect-ratio: 13/10) {
+  h1 {
+    --edge: calc(var(--safe-x) + var(--control) * 3 + var(--control-gap) * 2 + 10px);
+    width: min(90vh, 59vw, max(34vw, 100vw - 2 * var(--edge)));
+    top: max(2.4%, var(--safe-top));
+  }
+}
+@media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 8/5) {
+  h1 { max-width: min(54vw, 86vh); top: max(3.2%, var(--safe-top)); }
+}
+@media (min-aspect-ratio: 4/5) and (max-height: 350px) {
+  #entry { bottom: 2%; }
+  #entry .hint { font-size: 11px; }
+  #start { font-size: 4.4vh; }
 }

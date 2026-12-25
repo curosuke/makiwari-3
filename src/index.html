@@ -18,13 +18,15 @@
 <main id="game" data-mode="title" aria-label="巻き割り3">
 <picture id="scenery"><source media="(max-aspect-ratio: 4/5)" srcset="LAKEMOBILE"><img alt="" src="LAKEDESK"></picture>
 <canvas id="play" aria-label="薪はタップかスペースキーで割り、ぬいぐるみが来たら見送ります"></canvas>
-<div id="best"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8H3q0 13 12 13m15-13h7q0 13-12 13" fill="none" stroke="#fdb12e" stroke-width="4"/><path d="M9 4h22q0 18-9 20v6l7 2v3H11v-3l7-2v-6Q9 22 9 4Z" fill="#ffc329"/><path d="M20 7l2 4.7 5 .7-3.6 3.6.8 4.5-4.2-2.1-4.2 2.1.8-4.5-3.6-3.6 5-.7z" fill="#fff6a9"/></svg><span id="bestName">ベスト</span> <b id="record">0</b>本</div>
+<header id="topbar">
+<div id="best" aria-label="ベスト記録"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8H3q0 13 12 13m15-13h7q0 13-12 13" fill="none" stroke="#fdb12e" stroke-width="4"/><path d="M9 4h22q0 18-9 20v6l7 2v3H11v-3l7-2v-6Q9 22 9 4Z" fill="#ffc329"/><path d="M20 7l2 4.7 5 .7-3.6 3.6.8 4.5-4.2-2.1-4.2 2.1.8-4.5-3.6-3.6 5-.7z" fill="#fff6a9"/></svg><span id="bestName">ベスト</span> <b id="record">0</b>本</div>
 <nav>
 <button class="round" id="help" aria-label="遊び方" title="遊び方">?</button>
 <button class="round" id="audio" aria-label="音を消す" title="音を消す"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M4 11h5l8-7v24l-8-7H4z"/><path class="on" d="M21 11q4 5 0 10m4-14q8 9 0 18"/><path class="off" d="m21 12 8 8m0-8-8 8"/></svg></button>
 <button class="round" id="full" aria-label="全画面" title="全画面"><svg viewBox="0 0 32 32"><path d="M12 5H5v7m15-7h7v7M5 20v7h7m8 0h7v-7"/></svg></button>
 <button class="round" id="pause" aria-label="一時停止" title="一時停止"><svg viewBox="0 0 32 32"><path d="M11 7v18M21 7v18" style="stroke-width:6"/></svg></button>
 </nav>
+</header>
 <section id="home">
 <h1 aria-label="巻き割り3"><canvas id="logo" width="2100" height="544"></canvas></h1>
 <div id="entry"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button>
