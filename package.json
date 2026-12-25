@@ -10,7 +10,7 @@
     "test:compat": "node build.mjs && node compat.test.mjs",
     "build": "node build.mjs",
     "pages": "node build.mjs --pages",
-    "test": "node --test logic.test.mjs share.test.mjs",
+    "test": "node --test logic.test.mjs share.test.mjs forest.test.mjs rank.test.mjs",
     "test:browser": "node build.mjs && node browser.test.mjs --release",
     "preview": "node build.mjs --preview",
     "gallery": "node build.mjs --preview && node gallery.mjs gallery",

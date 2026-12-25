@@ -17,21 +17,49 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: google-chrome --version
-      - name: 軽量用の立体モデルを描画
-        run: npm run bake
-      - name: 軽量用の画像を保存
+      - run: npm run pages && npm run preview
+      - name: 見本の書き出しと操作
+        run: node seasons.test.mjs
+      - name: 軽量表示の見本
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: atlas
-          path: |
-            assets/*poses.webp
-            assets/*poses.json
+          name: lite
+          path: gallery/forest/lite
           retention-days: 2
-      - run: npm run pages && npm run preview
-      - run: node skin.test.mjs
-      - run: node skin.test.mjs --gl
-      - run: node mobile.test.mjs && node compat.test.mjs
-      - run: node browser.test.mjs --release
-
+      - name: ルールと集計
+        if: always()
+        run: npm test
+      - name: 3Dの見本と動作
+        if: always()
+        run: node seasons.test.mjs --gl
+      - name: 3D表示の見本
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gl
+          path: gallery/forest/gl
+          retention-days: 2
+      - name: 既存機能の確認
+        if: always()
+        run: |
+          node mobile.test.mjs
+          node skin.test.mjs
+          node compat.test.mjs
+          node skin.test.mjs --gl
+          node browser.test.mjs --release
+      - name: 配信用のビルド
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product
+          path: |
+            docs/index.html
+            dist/index.html
+          retention-days: 2
+      - name: WebKitの確認
+        if: always()
+        run: |
+          node node_modules/playwright-core/cli.js install --with-deps webkit
+          node mobile.test.mjs --webkit
 
