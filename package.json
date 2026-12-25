@@ -1,0 +1,25 @@
+{
+  "name": "makiwari-3",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "pages": "node build.mjs --pages",
+    "test": "node --test logic.test.mjs share.test.mjs",
+    "test:browser": "node build.mjs && node browser.test.mjs --release",
+    "preview": "node build.mjs --preview",
+    "gallery": "node build.mjs --preview && node gallery.mjs gallery",
+    "frames": "node build.mjs --preview && node render.mjs"
+  },
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1",
+    "esbuild": "^0.25.12",
+    "playwright-core": "^1.56.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}

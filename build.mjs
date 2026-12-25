@@ -1,0 +1,92 @@
+import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
+import { build } from 'esbuild'
+const debug = process.argv.includes('--preview')
+const pages = process.argv.includes('--pages')
+const publicURL = pages ? 'https://curosuke.github.io/makiwari-3/' : process.env.PUBLIC_URL
+const source = (path) => read(path, 'utf8')
+const data = (path, type) => 'data:' + type + ';base64,' + read(path).toString('base64')
+const code = await build({
+  entryPoints: ['src/app.js'],
+  bundle: true,
+  write: false,
+  minify: !debug,
+  format: 'iife',
+  target: 'es2020',
+  charset: 'utf8',
+  define: { PREVIEW: String(debug) },
+})
+const js = code.outputFiles[0].text
+let html = source('src/index.html'),
+  css = source('src/style.css') + source('src/overlay.css') + source('src/share.css')
+const ui = html + source('src/app.js') + source('src/share.js') + '0123456789'
+function faces(id, weight, words, name) {
+  let matches = ''
+  const dir = 'node_modules/@fontsource/' + id + '/'
+  const points = new Set(Array.from(words).map((ch) => ch.codePointAt(0)))
+  for (const match of source(dir + weight + '.css').matchAll(/@font-face [^{]*\{([^}]+)\}/g)) {
+    const file = match[1].match(/url\(\.\/(.+?\.woff2)\)/)[1]
+    const ranges = match[1].match(/unicode-range: (.+?);/)?.[1]
+    if (!ranges) continue
+    const use = ranges.split(',').some((code) => {
+      const [a, b = a] = code
+        .trim()
+        .slice(2)
+        .split('-')
+        .map((n) => parseInt(n, 16))
+      return [...points].some((n) => n >= a && n <= b)
+    })
+    if (use)
+      matches +=
+        '@font-face{font-family:' +
+        name +
+        ';font-weight:' +
+        weight +
+        ';font-display:swap;src:url(' +
+        data(dir + file, 'font/woff2') +
+        ') format("woff2");unicode-range:' +
+        ranges +
+        '}\n'
+  }
+  return matches
+}
+css += faces(
+  'dela-gothic-one',
+  400,
+  '巻き割り30123456789本スタートもう一度あそび方ひと休み記録発表再開終了新今回の達成',
+  'Dela',
+)
+css += faces('m-plus-rounded-1c', 900, ui, 'Round')
+css += faces('m-plus-rounded-1c', 800, '巻き割り', 'Round')
+const license = ['three', '@fontsource/dela-gothic-one', '@fontsource/m-plus-rounded-1c']
+  .map((d) => d + '\n' + source('node_modules/' + d + '/LICENSE'))
+  .join('\n\n')
+if (publicURL) {
+  const url = new URL(publicURL)
+  if (url.protocol !== 'https:' || url.search || url.hash || url.username || url.password)
+    throw Error('公開用HTTPS URLを指定してください')
+  html = html.replace(
+    '<!--PUBLIC_META-->',
+    [
+      '<meta property="og:url" content="' + url.href + '">',
+      '<meta property="og:image" content="' + new URL('cover.png', url).href + '">',
+      '<meta name="twitter:card" content="summary_large_image">',
+    ].join('\n'),
+  )
+}
+const doc = html
+  .replace('/*STYLE*/', () => css)
+  .replace('/*CODE*/', () => js.replaceAll('</script', '<\\/script'))
+  .replace(
+    '<!--LICENSE-->',
+    () => '<template id="credits">' + license.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</template>',
+  )
+  .replace('LAKEMOBILE', () => data('assets/lake-tall.webp', 'image/webp'))
+  .replace('LAKEDESK', () => data('assets/lake.webp', 'image/webp'))
+mkdirSync('dist', { recursive: true })
+write(debug ? 'preview.html' : 'dist/index.html', doc)
+if (pages && !debug) {
+  mkdirSync('docs', { recursive: true })
+  write('docs/index.html', doc)
+  write('docs/.nojekyll', '')
+}
+console.log('ビルド完了', Math.round(Buffer.byteLength(doc) / 1024) + ' KiB')

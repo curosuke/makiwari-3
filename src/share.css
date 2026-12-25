@@ -1,0 +1,108 @@
+#shareOpen,
+#back {
+  display: inline-flex;
+  margin: 1.25em 0.12em 0;
+  padding: 0.58em 0.82em;
+  font-size: 0.89em;
+  border: 2px solid #ac713e;
+  border-radius: 2em;
+  background: #fffbea;
+}
+#shareOpen {
+  gap: 0.42em;
+}
+#shareOpen svg {
+  height: 1.2em;
+  fill: currentColor;
+}
+#shareSheet {
+  width: 28em;
+  padding: 1.2em 1.3em 1em;
+}
+#shareSheet h2 {
+  font-size: 1.41em;
+}
+#sharePicture {
+  display: block;
+  width: 100%;
+  margin: 0 auto 0.86em;
+  border-radius: 14px;
+}
+.posts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65em;
+}
+.posts a,
+.posts button,
+#systemShare,
+#shareClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: inherit;
+  font: inherit;
+  background: #ffe0a8;
+  border-radius: 0.86em;
+  padding: 0.79em 0.16em;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+#postX {
+  background: #222;
+  color: white;
+}
+#postLine {
+  background: #058747;
+  color: white;
+}
+#systemShare {
+  margin: 0.65em auto 0;
+  width: 100%;
+}
+#shareClose {
+  margin: 0 auto;
+  padding: 0.6em 1.65em;
+  background: none;
+}
+#shareStatus {
+  display: block;
+  font-size: 0.83em;
+  min-height: 1.7em;
+  padding-top: 0.38em;
+}
+#rawText {
+  resize: none;
+  width: 100%;
+  height: 5em;
+  font-size: 1em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#sheet:has(#results:not([hidden])) #ok {
+  display: flex;
+  margin: auto;
+}
+@media (max-width: 720px) and (min-aspect-ratio: 4/5) {
+  #bestName {
+    display: none;
+  }
+  #best {
+    font-size: clamp(11px, 2.25vh, 15px);
+    padding: 0 0.6em;
+    gap: 0.2em;
+  }
+}
+@media (max-height: 590px) {
+  #sharePicture {
+    width: auto;
+    height: 32vh;
+  }
+  #shareSheet {
+    padding: 0.8em 1.1em;
+  }
+  #shareSheet h2 {
+    font-size: 1.2em;
+  }
+}

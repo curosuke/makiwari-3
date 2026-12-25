@@ -1,0 +1,12 @@
+node_modules/
+dist/
+preview.html
+final-check/
+test/
+gallery/
+release-review/
+render/
+.env*
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5fc4e5">
+<meta name="description" content="湖畔の木こりとキツネと一緒に薪割り。薪が来たらタップ。ぬいぐるみが来たらひと休み。スマホでもパソコンでも遊べる反射神経ゲームです。">
+<title>巻き割り3</title>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="巻き割り3">
+<meta property="og:description" content="薪は割る。ぬいぐるみは見送る。木彫りと見分けて、何本まで続けられる？">
+<!--PUBLIC_META-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffdf8e'/%3E%3Cpath d='M14 54L38 14' stroke='%237d3e25' stroke-width='10' stroke-linecap='round'/%3E%3Cpath fill='%23434854' d='M22 18L30 5L46 15L58 19L45 40L37 27Z'/%3E%3Cpath fill='%2397bbcb' d='M53 17L60 19L46 42L40 35Z'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main id="game" data-mode="title" aria-label="巻き割り3">
+<picture id="scenery"><source media="(max-aspect-ratio: 4/5)" srcset="LAKEMOBILE"><img alt="" src="LAKEDESK"></picture>
+<canvas id="play" aria-label="薪はタップかスペースキーで割り、ぬいぐるみが来たら見送ります"></canvas>
+<div id="best"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8H3q0 13 12 13m15-13h7q0 13-12 13" fill="none" stroke="#fdb12e" stroke-width="4"/><path d="M9 4h22q0 18-9 20v6l7 2v3H11v-3l7-2v-6Q9 22 9 4Z" fill="#ffc329"/><path d="M20 7l2 4.7 5 .7-3.6 3.6.8 4.5-4.2-2.1-4.2 2.1.8-4.5-3.6-3.6 5-.7z" fill="#fff6a9"/></svg><span id="bestName">ベスト</span> <b id="record">0</b>本</div>
+<nav>
+<button class="round" id="help" aria-label="遊び方" title="遊び方">?</button>
+<button class="round" id="audio" aria-label="音を消す" title="音を消す"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M4 11h5l8-7v24l-8-7H4z"/><path class="on" d="M21 11q4 5 0 10m4-14q8 9 0 18"/><path class="off" d="m21 12 8 8m0-8-8 8"/></svg></button>
+<button class="round" id="full" aria-label="全画面" title="全画面"><svg viewBox="0 0 32 32"><path d="M12 5H5v7m15-7h7v7M5 20v7h7m8 0h7v-7"/></svg></button>
+<button class="round" id="pause" aria-label="一時停止" title="一時停止"><svg viewBox="0 0 32 32"><path d="M11 7v18M21 7v18" style="stroke-width:6"/></svg></button>
+</nav>
+<section id="home">
+<h1 aria-label="巻き割り3"><canvas id="logo" width="2100" height="544"></canvas></h1>
+<div id="entry"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button>
+<p class="hint">薪はタップで割る　ぬいぐるみは見送る</p></div>
+</section>
+<div id="hud">
+<div id="count"><b id="score">0</b>本</div>
+<div id="meter"><div id="meterFill"></div></div>
+<div id="call"></div><div id="party"><small>おめでとう！</small><strong id="number"></strong> 本達成</div>
+<p id="tip" class="hint">タップ または スペースキー</p>
+</div>
+<dialog id="sheet" aria-labelledby="heading">
+<h2 id="heading"></h2>
+<div id="guide"><div id="samples"><div><img id="yes" alt="木彫りのクマ"><b>木彫りも割る</b></div><div><img id="no" alt="ぬいぐるみのクマ"><b>ぬいぐるみは待つ</b></div></div><p>薪が来たら画面をタップ！<br>スペースキーでも割れます。</p><p>木目があれば、動物の形でも薪。<br>ぬいぐるみは何個続いても見送ろう。</p></div>
+<div id="results"><div id="reason"></div><strong id="total"></strong> 本 <p id="details"></p></div>
+<button id="ok" class="primary"></button>
+<button id="shareOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 13-8M5 12l13 8" stroke="currentColor" stroke-width="2.6"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4" r="4"/><circle cx="18" cy="20" r="4"/></svg>記録をシェア</button>
+<button id="back">タイトルへ</button>
+</dialog>
+<dialog id="shareSheet" aria-labelledby="shareTitle">
+<h2 id="shareTitle">記録をシェア</h2>
+<img id="sharePicture" alt="シェア用の記録画像" hidden>
+<div class="posts">
+<a id="postX" target="_blank" rel="noopener noreferrer">X に投稿</a>
+<a id="postLine" target="_blank" rel="noopener noreferrer">LINE で送る</a>
+<button id="copy">文章をコピー</button>
+<a id="saveCard" download hidden>画像を保存</a>
+</div>
+<button id="systemShare">ほかのアプリで共有</button>
+<textarea id="rawText" aria-label="シェア用の文章" readonly hidden></textarea>
+<output id="shareStatus" aria-live="polite"></output>
+<button id="shareClose">閉じる</button>
+</dialog>
+<div id="loading">準備中…</div>
+</main>
+<!--LICENSE-->
+<script>/*CODE*/</script>
+</body></html>
