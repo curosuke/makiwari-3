@@ -27,7 +27,7 @@ const save = (key, value) => {
 const land = createLandscape($('game'))
 const home = progress(load('village'))
 const persist = ()=>save('village',JSON.stringify(home))
-const validRule = r=>Object.hasOwn(labels,r)
+const validRule = r=>Object.prototype.hasOwnProperty.call(labels,r)
 const chosen = new URLSearchParams(location.search).get('mode')
 const first = validRule(chosen)?chosen:validRule(load('rule'))?load('rule'):'three'
 function ruleBest(day=dayKey()) {
@@ -92,6 +92,7 @@ async function changeSkin(look) {
     newSurface()
     $('yes').removeAttribute('src')
     $('no').removeAttribute('src')
+    $('examples').replaceChildren()
     real = look === 'real'
     await showSkin()
     save('skin', look)
@@ -127,6 +128,7 @@ function refresh() {
   $('strikeZone').style.width=(band[1]-band[0])*100+'%'
   $('record').textContent = best
   $('score').textContent = g.score
+  $('goal').hidden=g.rule!=='daily'
   if (g.phase === 'festival') $('number').textContent = g.score
   $('call').textContent =
     { ready: 'よーい！', miss: g.miss === 'late' ? '時間切れ！' : 'おっと！', fly: 'セーフ！' }[g.phase] || ''
@@ -162,6 +164,10 @@ function menu(kind) {
   $('postRank').hidden=kind!=='result'||g.rule==='zen'||g.score===0
   $('finishZen').hidden=kind!=='pause'||g.rule!=='zen'
   $('specialGuide').hidden=g.rule==='classic'
+  $('moreGuide').hidden=g.rule==='classic'||g.rule==='zen'
+  $('guideExtra').hidden=true
+  $('moreGuide').textContent='特別な薪の見本'
+  $('guide').classList.remove('showExtra')
   $('specialGuide').textContent=g.rule==='zen'?'無心モードは薪だけ。時間制限はありません。右上の一時停止から終了できます。':
   '縫い目とキツネは見送ります。緑のフードでも顔が木なら薪です。錠前や模様のついた薪は、中身を見てから次の一打を。赤い輪の巨大薪は3打、御神木は5打。残り時間の白い線が金の帯に入ると会心です。'
   $('guide').classList.toggle('calm',g.rule==='zen')
@@ -180,10 +186,11 @@ function menu(kind) {
     $('total').textContent = g.score
     $('details').textContent = (g.rule==='zen'?'':('見送り ' + g.saved + ' 回　／　'))+'ベスト ' + best + ' 本'
     $('prizes').hidden=g.rule==='classic'
-    const daily = g.rule==='daily'?g.day+'　反応合計 '+(g.ms/1000).toFixed(3)+'秒'+(best===g.score&&best?'（最速 '+(Number(load(bestKey(g.rule,g.day)+'.ms'))/1000).toFixed(3)+'秒）':'')+'\n':''
+    const daily = g.rule==='daily'?'今日の100本　'+g.day+'\n反応合計 '+(g.ms/1000).toFixed(3)+'秒'+(best===g.score&&best?'（最速 '+(Number(load(bestKey(g.rule,g.day)+'.ms'))/1000).toFixed(3)+'秒）':'')+'\n':''
     $('prizes').textContent=daily+(g.rule==='zen'?'':'会心 '+g.critical+'回　')+'村の累計 '+home.total.toLocaleString('ja-JP')+'本'+(g.honors.length?'\n'+g.honors.join('　'):'')
   }
   panel.showModal()
+  panel.scrollTop=0
 }
 function dismiss(home = false) {
   panel.close()
@@ -202,6 +209,7 @@ function start() {
   ruleBest()
   previous = best
   last = performance.now()
+  g.experienced=Number(load('best.three'))>=15
   g.start()
   document.activeElement.blur()
 }
@@ -273,6 +281,24 @@ function wire() {
   bind('skinsClose', () => $('skins').close())
   for (const button of $('looks').children) button.onclick = () => changeSkin(button.dataset.look)
   bind('pause', pause)
+  bind('moreGuide',()=>{
+    if(!$('examples').children.length){
+      for(const [object,label] of [['costume','木の顔は割る'],['fake','縫い目は待つ'],['fox','キツネは待つ'],['giant','巨大薪は3打'],['crate','中身を確認'],['nested','次々に出現']]){
+        const item=document.createElement('div')
+        const icon=document.createElement('img')
+        icon.alt=''
+        icon.src=scene.portrait(object)
+        item.append(icon,label)
+        $('examples').append(item)
+      }
+      draw()
+    }
+    const more=$('guideExtra').hidden
+    $('guideExtra').hidden=!more
+    $('guide').classList.toggle('showExtra',more)
+    $('moreGuide').textContent=more?'基本に戻る':'特別な薪の見本'
+    panel.scrollTop=0
+  })
   bind('help', () => {
     if (!$('yes').src) {
       $('yes').src = scene.portrait('woodBear')

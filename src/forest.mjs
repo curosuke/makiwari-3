@@ -108,7 +108,7 @@ export class ForestRun extends Run {
     if(this.rule==='zen') return [single(pick(['log','log','log','fork','fork']))]
     const n=++this.turn
     let kind
-    if(n<=lessons.length && (this.rule!=='daily'||n<=3)) kind=lessons[n-1]
+    if(n<=lessons.length && ((this.rule!=='daily' && !this.experienced)||n<=3)) kind=lessons[n-1]
     else if (this.chain<3 && (this.chain>0 ? r()<0.31 : this.gap>=6 || r()<0.235)) {
       kind=pick(['bear','blue','fake','owl','chick','fox','fake','bear'])
     } else {
@@ -116,7 +116,7 @@ export class ForestRun extends Run {
       if(r()<0.044) kind='gold'
     }
     if(kind==='feint') return order('bear',r,'log')
-    const swap=n>lessons.length && !['nested','crate'].includes(kind) && r()<0.15
+    const swap=(n>lessons.length || (n>4 && (this.experienced||this.rule==='daily'))) && !['nested','crate'].includes(kind) && r()<0.15
     return order(kind,r,swap?(isWood(kind)?'bear':'log'):'')
   }
   next() {

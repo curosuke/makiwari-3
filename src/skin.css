@@ -101,7 +101,7 @@
     radial-gradient(ellipse at center, transparent 40%, #1009004a 100%),
     linear-gradient(0deg, #160e0888, transparent 22%);
 }
-#game[data-skin='real'] :is(.round, #best, #skin) {
+#game[data-skin='real'] :is(.round, #best) {
   background: linear-gradient(#3c291bea, #211a12f2);
   border: 2px solid #e9c28b;
   color: #fff3d6;

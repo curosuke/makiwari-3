@@ -341,6 +341,51 @@ const sky = [
   ['#45215fe4', '#a14d86bc', '#ffa53693', '#9b581977', '#3f182ab9'],
 ]
 
+// 濃い花陰から細い枝の先に咲く五弁の花まで、乱数の種を固定して重ねる。
+function petals(c, unit, side, real) {
+  const scale = unit / 540
+  const hues = real ? ['#c58d96', '#f6bcc9', '#f9d5d7', '#fff1e9'] : ['#d87192', '#fa9fb9', '#ffd1dd', '#fff4f5']
+  const clusters = []
+  for (let j = 0; j < 4; j++) {
+    const end = [194, 117, 160, 70][j], start = [91, 130, 56, 80][j]
+    const rise = [86, 51, 81, 98][j]
+    let px = -10, py = start
+    for (let i = 1; i <= 8; i++) {
+      const t = i / 8, id = j * 29 + i * 7 + side * 39
+      const x = end * t, y = start - rise * t + (wave(id) - 0.5) * 11
+      line(c, '#47272a9b', scale * (1.1 + 3.7 * (1 - t)), px * scale, py * scale, x * scale, y * scale)
+      const xx = x + wave(id + 1) * 19, yy = y + (i % 2 ? -1 : 1) * (8 + wave(id) * 20)
+      line(c, '#55362ea0', scale * 0.99, x * scale, y * scale, xx * scale, yy * scale)
+      clusters.push([xx, yy, id])
+      px = x
+      py = y
+    }
+  }
+  c.save()
+  c.scale(scale, scale)
+  for (const [x, y, id] of clusters) {
+    glow(c, '#e38eaaa6', x, y, 12 + 8 * wave(id))
+    for (let j = 0; j < 16; j++) {
+      const seed = id * 73 + j * 19
+      const angle = wave(seed) * tau, radius = 2.6 + wave(seed + 5) * 13
+      const u = x + cos(angle) * radius, v = y + sin(angle) * radius * 0.76
+      const r = (real ? 0.45 : 0.74) + wave(seed + 1) * (real ? 1.16 : 1.65)
+      c.globalAlpha = 0.6 + wave(seed + 2) * 0.39
+      c.fillStyle = hues[min(3, floor(wave(seed + 7) * 2.6 + (j > 8 ? 1 : 0)))]
+      c.beginPath()
+      for (let k = 0; k < 5; k++) {
+        const a = angle + tau * k / 5
+        const dx = u + 0.99 * r * cos(a), dy = v + 0.99 * r * sin(a)
+        c.moveTo(dx + r * cos(a), dy + r * sin(a))
+        c.ellipse(dx, dy, r, r * 0.63, a, 0, tau)
+      }
+      c.fill()
+      if (r > 1) oval(c, '#db737c', u, v, r * 0.49)
+    }
+  }
+  c.restore()
+}
+
 function skyScene(c, w, h, stage, real) {
   if (!stage) return
   const unit = min(w, h)
@@ -368,23 +413,10 @@ function skyScene(c, w, h, stage, real) {
     }
     glow(c, night ? '#b1bcff3f' : '#ffda7871', x, h * 0.52, unit * 0.24)
   } else if (blossom || snow) {
-    // 用意された背景の左右にだけ新しい梢を差し込み、中央の判定位置は隠さない。
-    for (const side of [0, 1]) {
-      place(c, side * w, 0, unit)
+    if (blossom) for (const side of [0, 1]) {
+      place(c, side * w, 0, 1)
       c.scale(side ? -1 : 1, 1)
-      if (snow) {
-        for (let i = 0; i < 4; i++) tree(c, 0.012 + i * 0.038, h / unit * (0.58 - wave(i) * 0.04), 0.0041 - i * 0.00055, real ? '#314754' : '#44657a', true)
-      } else {
-        line(c, '#58303c', 0.017, -0.04, 0.23, 0.092, 0.11, 0.263, 0.073, 0.37, -0.01)
-        line(c, '#563a42', 0.009, 0.142, 0.1, 0.217, 0.153, 0.33, 0.156)
-        for (let i = 0; i < 195; i++) {
-          const a = wave(i * 3 + side + 71) * 0.385
-          const b = (0.12 - a * 0.33) + 0.164 * (wave(i + 161 * side) - 0.5)
-          const rad = 0.004 + wave(i + 77) * 0.019
-          const hue = ['#ca6581ca', '#ed93ac', '#f6abc1', '#ffbad6', '#ffe2f3'][floor(i / 39)]
-          oval(c, hue, a, i % 4 ? b : 0.145 + b / 3, rad, rad * 0.76, wave(i))
-        }
-      }
+      petals(c, unit, side, real)
       c.restore()
     }
     for (let i = 0; i < 250; i++) {
@@ -403,35 +435,56 @@ function skyScene(c, w, h, stage, real) {
 }
 function village(c, w, h, stage, real, progress) {
   const level = progress.level
-  const heat = max(stage === 1 || stage === 2 ? 0.42 : 0, clamp(progress.heat / 100))
-  const portrait = w < 0.9 * h
-  const unit = min(h, w * 1.31)
-  const base = h * (real ? 0.61 : portrait ? 0.595 : 0.627)
-  const ground = h * (real ? 0.565 : 0.59)
-  const scale = unit / 997
-  const home = (u) => (real ? 1 - u : u) * w
-  if (stage === 1 || stage === 2) {
-    const x = real ? w * 0.088 : w * 0.865
-    const y = real ? h * 0.482 : h * 0.473
-    glow(c, '#ffad3763', x, y, 76 * scale)
-  }
+  const dusk = stage === 1 || stage === 2
+  const heat = max(dusk ? 0.42 : 0, clamp(progress.heat / 100))
+  const portrait = w <= 0.8 * h
+  // 写実背景は cover、縦位置は56%。横長やタブレットでも湖岸を追従する。
+  const bgHeight = max(h, w * (portrait ? 1672 / 941 : 941 / 1672))
+  const shore = real
+    ? h * 0.56 + bgHeight * ((portrait ? 0.484 : 0.437) - 0.56)
+    : (portrait ? 0.506 : 0.46) * h
+  const scale = min(h / 2030, w / 3040) * (real ? 0.87 : 1)
+  if (dusk) glow(c, '#ffad3763', (real ? 0.088 : 0.865) * w, (real ? 0.482 : 0.473) * h, 142 * scale)
   if (!level) return
   c.save()
-  if (real) c.globalAlpha = 0.88
+  const night = stage === 2 || stage === 5, snow = stage === 3
+  const left = w * (portrait ? 0.384 : real ? 0.327 : 0.391)
+  const right = w * (portrait ? 0.62 : real ? 0.708 : 0.613)
+  c.globalAlpha = real ? 0.71 : 0.91
+  // 山の裾の細い岸に家々を並べる。光源ごとに湖面へ小さな反射を落とす。
+  function cottage(x, depth, s, kind) {
+    const y = shore + depth * scale
+    const size = scale * s
+    oval(c, night ? '#0c162dc9' : '#253c37b0', x, y + 2 * size, 72 * size, 6 * size)
+    oval(c, snow ? '#cdd9e2' : night ? '#25313b' : '#57624c', x, y, 65 * size, 4 * size)
+    house(c, x, y, size, kind, heat, real, snow)
+    for (let i = 0; i < 12; i++) {
+      const dx = (wave(i * 91 + x) - 0.5) * 119
+      oval(c, snow ? '#f5f9fccc' : night ? '#233444dc' : '#60673bb6', x + dx * size, y, size * 6, size * (1 + wave(dx) * 6))
+    }
+    if (heat <= 0) return
+    const light = night ? '#ffb52f80' : dusk ? '#ffbf4c63' : '#ffcb622e'
+    for (const u of [-21, 15]) {
+      const source = x + u * size
+      glow(c, light, source, y - 17 * size, 36 * size)
+      for (let j = 0; j < 11; j++) {
+        const wobble = wave(13 * j + u + kind) - 0.5
+        oval(c, light, source + wobble * 16 * size, y + (8 + 6 * j) * size, (12 - j) * size, size * 1.75)
+      }
+    }
+  }
   if (level === 5) {
-    for (let j = 0; j < 4; j++) house(c, home(0.12 + 0.064 * j), ground - scale * 14, scale * 0.63, j % 2, heat, real, stage === 3)
-    house(c, home(0.075), base - scale * 20, scale * 1.29, 5, heat, real, stage === 3)
+    cottage(right + 263 * scale, -7, 0.85, 1)
+    cottage(right + 175 * scale, -14, 1.25, 5)
+    cottage(left - 193 * scale, -5, 0.86, 0)
   }
   if (level >= 4) {
-    for (const x of [0.736, 0.82, 0.93]) house(c, home(x), ground, scale * 0.84, 0, heat, real, stage === 3)
+    cottage(left - 45 * scale, -13, 0.86, 0)
+    cottage(right + 93 * scale, -5, 0.91, 1)
   }
-  if (level >= 3) house(c, home(0.87), base, scale * 1.32, 3, heat, real, stage === 3)
-  house(c, home(0.156), base, scale * 1.22, 1, heat, real, stage === 3)
-  if (level >= 2) house(c, home(0.055), base + 11 * scale, scale * 1.1, 2, heat, real, stage === 3)
-  for (let i = 0; i < level; i++) {
-    const u = [0.176, 0.099, 0.85, 0.89, 0.128][i]
-    villager(c, home(u), base + scale * (26 + (i % 3) * 9), scale * 0.8, ['#c03923', '#25718e', '#e18a24', '#c03923', '#334f61'][i], u > 0.5)
-  }
+  if (level >= 3) cottage(left - 111 * scale, 1, 1.12, 3)
+  if (level >= 2) cottage(left, 3, 1.04, 2)
+  cottage(right, 2, 1.09, 1)
   c.restore()
 }
 
@@ -439,9 +492,15 @@ function village(c, w, h, stage, real, progress) {
 function weather(c, w, h, stage, real, t) {
   const unit = min(w, h)
   if (stage === 2) {
-    const x = (real ? 0.188 : 0.829) * w, y = h * 0.705
-    place(c, x, y, unit / 590)
-    oval(c, '#27101586', 0, -1, 35, 6)
+    const x = (real ? 0.188 : 0.829) * w, y = h * (w < h ? 0.685 : 0.693)
+    place(c, x, y, unit / (real ? 640 : 655))
+    oval(c, '#180e20cd', 0, -1, 35, 7)
+    oval(c, '#ff9d3526', 0, -1, 57, 12)
+    for (let j = 0; j < 9; j++) {
+      const a = tau * j / 9, u = 29 * cos(a), v = 6 * sin(a)
+      oval(c, '#302637', u, v, 6.3, 4.2)
+      oval(c, '#a57457', u * 0.95, v - 1.7, 4.9, 2.3)
+    }
     for (const d of [1, -1]) {
       line(c, '#481c1d', 7, -22, d * 6 - 4, 21, -d * 6 - 4)
       oval(c, '#d68149', 21, -d * 6 - 4, 3.5)

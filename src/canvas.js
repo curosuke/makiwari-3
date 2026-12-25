@@ -207,7 +207,7 @@ export default async function createCanvas(canvas, real = false) {
               : 'reach0'
     if (!real && !away) sprite(c, fox)
     sprite(c, 'base')
-    if (p !== 'ready' && party < 0 && !hit && tear < 0 && size > 0) {
+    if (p !== 'ready' && p !== 'ending' && party < 0 && !hit && tear < 0 && size > 0) {
       shadow(c, 0, -0.828 * up, 0.63, 0.146, (1 - lift) * 0.56 * (1 - clamp(exit * 4)))
       c.save()
       c.translate(position[0], -position[1] * up + depth * position[2])

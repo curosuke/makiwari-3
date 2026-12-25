@@ -43,7 +43,7 @@
 #rulesList button[aria-pressed="true"]::after{content:"✓";position:absolute;right:.9em;top:.68em;border-radius:50%;background:#468227;color:#fff;width:1.4em;line-height:1.4;text-align:center;}
 .lodgeHead{display:flex;align-items:baseline;justify-content:space-between;gap:.3em;margin-bottom:.52em}
 .lodgeHead h2,.lodgeHead h3{margin:0;text-align:left}
-.lodgeHead h3{font-size:1.03em}
+.lodgeHead h3{font:900 1.03em Round,sans-serif}
 .lodgeHead span{font-size:.84em;color:#8c491c}
 .atlas{border:2px solid #76441e;overflow:hidden;border-radius:1em;position:relative}
 #vista{width:100%;height:auto;display:block}
@@ -119,7 +119,7 @@
  #rulesList{grid-template-columns:1fr 1fr;gap:.4em}
  #rulesList button{font-size:13px;padding:.3em .6em;column-gap:.25em;grid-template-columns:2.3em 1fr}
  #rulesList button[aria-pressed="true"]::after{top:.2em;right:.25em;font-size:10px}
- #lodge .atlas{display:none}
+ #lodge .atlas{max-height:40vh} #vista{object-fit:cover;height:40vh}
  #game .paperBox,#sheet{padding:.6em 1em}
 }
 @media(max-width:375px){
@@ -128,3 +128,21 @@
  #rack span{font-size:.69em}
 }
 @media(prefers-reduced-motion:reduce){#extra.critical,#finale{animation:none}}
+
+#goal{font:400 .74em Dela;margin-right:.22em;letter-spacing:0}
+#guide.showExtra>:is(#samples,p,#specialGuide){display:none}
+#examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em;margin:1em 0}
+#examples div{background:#fffcf2;display:grid;justify-items:center;padding:.3em .25em .6em;border:1px solid #edcc8d;border-radius:.85em;font-size:.76em}
+#examples img{width:min(100%,15vh);height:auto}
+#moreGuide{margin:0 auto .8em;padding:.48em 1em;font-size:.86em;background:#ffe4a3;border:2px solid #b58042;border-radius:2em}
+#guideExtra p{font-size:.78em}
+#game:not([data-rule='classic']):is([data-mode='hit'],[data-mode='swing'],[data-mode='fly'],[data-mode='ready'],[data-mode='oops']) #meter {opacity:0}
+#game[data-rule="daily"] #goal {letter-spacing:0}
+@media(max-height:490px) and (min-aspect-ratio:4/5) {
+ #game #entry{row-gap:1.5vh;bottom:max(1.8%,env(safe-area-inset-bottom))}
+ #trail button{min-height:2.2em;position:relative}
+ #trail button::before{content:'';position:absolute;inset:-.8em 0 -.6em}
+ #trail{padding:.12em .35em .2em}
+ #game #start{font-size:min(4.5vw,5vh)}
+}
+@media(min-aspect-ratio:4/5) and (max-width:400px){#trail svg{display:none}}

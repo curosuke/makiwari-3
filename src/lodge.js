@@ -106,6 +106,6 @@ export function announce(g){
     if(score<3)return '薪はタップ　ぬいぐるみは待つ'
     if(score<18&&!g.sizeLevel)return ({blue:'ぬいぐるみは待とう',crate:'割ったら中身を見極めよう',nested:'割るたびに中身が変わる！',costume:'木目があれば薪！',fake:'縫い目はぬいぐるみ！',fox:'キツネは見送ろう'})[kind]||''
   }
-  if(phase==='ready')return labels[rule]
+
   return ''
 }
