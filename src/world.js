@@ -1,3 +1,4 @@
+import { pose } from './pose.js'
 import * as T from 'three'
 import createFox from './fox.js'
 import createWoodsman from './woodsman.js'
@@ -9,8 +10,17 @@ import { ambience } from './effects.js'
 import { particles } from './particles.js'
 import createPile from './pile.js'
 
-export default function createScene(canvas) {
-  const r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
+export function createStage(canvas, context) {
+  const r = new T.WebGLRenderer({
+    canvas,
+    context,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  })
+  r.debug.onShaderError = () => {
+    throw Error('3D シェーダーのコンパイルに失敗しました')
+  }
   const world = new T.Scene(),
     camera = new T.OrthographicCamera(-5, 5, 3, -3, 0.1, 55)
   const key = new T.DirectionalLight(0xffeed0, 2.24)
@@ -53,6 +63,11 @@ export default function createScene(canvas) {
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -0.008
   world.add(floor)
+  return { r, world, camera, key, man, fox, base, stock, floor }
+}
+
+export default function createScene(canvas, context) {
+  const { r, world, camera, key, man, fox, stock } = createStage(canvas, context)
   const shade = shadow(0, 0.828, 0, 0.62, 0.58, 0.52)
   world.add(
     shade,
@@ -91,8 +106,8 @@ export default function createScene(canvas) {
     }
   }
   function resize() {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight
+    const w = Math.max(1, canvas.clientWidth),
+      h = Math.max(1, canvas.clientHeight)
     res = scale * Math.min(devicePixelRatio, 2, Math.sqrt(3100000 / w / h))
     r.setPixelRatio(res)
     r.setSize(w, h, false)
@@ -125,65 +140,41 @@ export default function createScene(canvas) {
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   function draw(g, t) {
-    const p = g.phase,
-      a = g.age,
-      feeding = p === 'feed',
-      judging = p === 'judge',
-      hit = p === 'hit',
-      swing = p === 'swing' || p === 'oops',
-      flying = p === 'fly',
-      failed = p === 'miss' || p === 'result'
-    const tear = failed && g.miss === 'plush' ? (p === 'miss' ? a / 1000 : 1.15) : -1
-    const party = p === 'festival' ? a / 1000 : -1
-    const reach = feeding
-      ? smooth(a / 190)
-      : judging
-        ? 1 - smooth(a / 163)
-        : swing
-          ? 1 - smooth(((p === 'oops' ? g.wrongTime : g.times.at(-1)) || 0) / 163 + a / 106)
-          : 0
-    const lift = feeding ? 1 - smooth(a / 190) : 0
-    const phase = hit ? a : tear >= 0 ? tear * 1000 : -1
-    const s = swing
-      ? 0.51 * (a / 95) ** 1.85
-      : phase < 0
-        ? 0
-        : phase < 37
-          ? 0.51 + 0.49 * smooth(phase / 37)
-          : 1 - smooth((phase - 50) / (hit ? 260 : 548))
-    const joy = hit
-      ? Math.sin(Math.PI * clamp(a / 310))
-      : flying
-        ? Math.sin(Math.PI * clamp(a / 360))
-        : party >= 0
-          ? 0.8 * smooth(a / 270) * (1 - smooth((a - 2050) / 600))
-          : 0
-    const alarm = failed ? (p === 'result' ? 0.36 : smooth(a / 90) * (1 - 0.64 * smooth((a - 440) / 280))) : 0
+    const {
+      p,
+      a,
+      feeding,
+      hit,
+      tear,
+      party,
+      reach,
+      lift,
+      s,
+      joy,
+      alarm,
+      focus,
+      shake,
+      exit,
+      position,
+      size,
+      angle,
+      pile,
+    } = pose(g, width, height, reduced.matches)
     man.update(t, s, joy, alarm)
     fox.update(t, reach, joy, alarm, feeding ? smooth(a / 72) : reach)
-    const focus = 1.39 + 0.3 * smooth((height - 7.7) / 2.5)
-    const shake = (hit || tear >= 0) && !reduced.matches ? 0.048 * Math.sin(a / 16) * Math.exp(-a / 74) : 0
     camera.position.set(shake * 0.52, focus + 3.2 + shake, 13)
     camera.lookAt(shake * 0.52, focus + shake, 0)
     for (const [k, ob] of Object.entries(stock)) ob.visible = k === g.kind && p !== 'ready' && party < 0
     const item = stock[g.kind]
-    const exit = flying ? smooth(a / 360) : 0
-    item.position.set(
-      0.92 * lift + 1.37 * exit,
-      0.82 + 0.16 * Math.sin(Math.PI * lift) + 0.96 * Math.sin(exit * Math.PI),
-      0.34 * lift - 1.6 * exit,
-    )
-    item.scale.setScalar(feeding ? smooth(a / 78) : 1 - smooth((exit - 0.44) / 0.56))
-    if (g.kind !== 'log' && g.kind !== 'fork')
-      item.scale.multiplyScalar(1 + 0.115 * smooth((height - 7.6) / 4) * (1 - smooth(Math.max(0, tear) * 2)))
-    item.rotation.z = lift * -0.12 - 1.4 * exit
+    item.position.set(...position)
+    item.scale.setScalar(size)
+    item.rotation.z = angle
     shade.visible = item.visible && !hit && tear < 0
     shade.material.opacity = (1 - lift) * 0.52 * (1 - clamp(exit * 4))
     item.userData.animate(hit ? a / 1000 : tear)
     air(t, hit ? a / 1000 : -1, width, height, reduced.matches)
     dust(tear, party, width, height, reduced.matches)
-    const clear = p !== 'title' && g.score && g.score % 100 === 0 && !hit && (party < 0 || party > 2.61)
-    stack(clear ? 0 : g.score, hit ? a / 1000 : -1, width, height, smooth((party - 2.08) / 0.53))
+    stack(...pile)
     r.render(world, camera)
   }
   function printScene(context, score) {
@@ -200,5 +191,13 @@ export default function createScene(canvas) {
       resize()
     }
   }
-  return { draw, resize, portrait, printScene, measure, stats: () => ({ ...r.info.render }) }
+  return {
+    draw,
+    resize,
+    portrait,
+    printScene,
+    measure,
+    dispose: () => r.dispose(),
+    stats: () => ({ ...r.info.render }),
+  }
 }

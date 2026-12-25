@@ -8,6 +8,7 @@ const data = (path, type) => 'data:' + type + ';base64,' + read(path).toString('
 const code = await build({
   entryPoints: ['src/app.js'],
   bundle: true,
+  loader: { '.webp': 'dataurl' },
   write: false,
   minify: !debug,
   format: 'iife',

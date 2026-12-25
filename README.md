@@ -4,7 +4,11 @@
 
 ![巻き割り3のタイトル画面](docs/cover.png)
 
-秋の湖畔で木こりとキツネが働く、1ボタンの反射神経ゲームです。ゲーム本体は `docs/index.html` です。ダウンロードしてブラウザで開いても遊べます。WebGL 2 が必要です。素材、フォント、Three.js はHTMLに含まれ、起動時に外部通信は行いません。
+秋の湖畔で木こりとキツネが働く、1ボタンの反射神経ゲームです。ゲーム本体は `docs/index.html` です。ダウンロードしてブラウザで開いても遊べます。WebGL 2 が使えるときはThree.jsで3D表示し、初期化できない場合は自動でCanvas 2Dの軽量表示に切り替えます。素材、フォント、Three.js はHTMLに含まれ、起動時に外部通信は行いません。
+
+## Chromeで画面が開かない場合
+
+[軽量表示で遊ぶ](https://curosuke.github.io/makiwari-3/?lite=1) を開くとWebGLを使わずに起動します。ブラウザの設定変更は不要です。キャラクターの動きには、同じ3Dモデルを事前に描画したコマを使います。操作、判定、得点、自己ベスト、シェアは通常表示と共通です。ゲーム中にWebGLが使えなくなった場合は、軽量表示に切り替えて一時停止します。「つづける」で再開できます。
 
 ## 操作
 
@@ -37,10 +41,13 @@ npm ci
 npm test
 npm run build
 npm run test:browser
+npm run test:compat
 ```
 
 - `npm test` で時間の境界、誤打、100種類の乱数系列で各1,000本、共有リンクの生成を検証します。
 - `npm run test:browser` はローカルにインストールされたChromeをヘッドレス起動し、クリック、タッチ、停止と再開、リトライ、画像保存、ローカル記録を確認します。SNSに送信しません。確認画像は `final-check/` に残ります。
+- `npm run test:compat` はWebGLを無効にしたChromeで、PCとスマホ相当の描画や操作を検証します。通常版テストではプレイ中のWebGL喪失と続行も確認します。
+- `npm run bake` は立体モデルを更新したときに軽量表示用のコマを再生成します。通常のビルドには不要です。
 - `npm run preview` でフレーム検証用の `preview.html` ができます。`npm run gallery` で連続フレームや画面比の比較画像を生成します。開発用のビルドは `dist/` に出力されます。
 - `npm run frames` は動作見本のため、97本の状態から出現順と入力時刻を決めたシーンを描画します。実際のスコア履歴は使用しません。生成される `render/` のPNG連番とモノラル効果音は以下のように動画化できます。
 
@@ -58,13 +65,16 @@ ffmpeg -framerate 30 -i render/frame%04d.png -f f32le -ar 44100 -ac 1 -i render/
 | --- | --- |
 | src/game.mjs | 出現順、判定時間、状態遷移 |
 | src/app.js、src/share.js | 操作、保存、結果、SNS共有 |
+| src/canvas.js、src/canvas-effects.js | 軽量表示、演出、共有画像用の描画 |
+| src/pose.js | 両方式に共通のアニメーションと表示位置 |
+| bake.mjs、src/bake.js | 軽量表示用の画像とコマ別の座標を生成 |
 | src/world.js | Three.jsのカメラ、光源、演技の同期、描画負荷調整 |
 | src/woodsman.js、src/fox.js | 木こりとキツネの立体モデルと動き |
 | src/timber.js、src/pile.js | 年輪と樹皮、薪割り、積み上げ |
 | src/bear.js、src/plush.js | 木彫りとぬいぐるみ、断面 |
 | src/effects.js、src/particles.js | 木片、木の葉、水面のきらめき、綿、紙吹雪 |
 | src/mark.js、src/audio.js | ロゴと効果音 |
-| assets | このゲーム用に生成した横長・縦長の風景画。背景は固定で、前景と一部の環境演出をリアルタイム描画 |
+| assets | このゲーム用に生成した横長・縦長の風景画、3Dから描画した軽量表示用画像と座標。背景は固定で、前景と一部の環境演出をリアルタイム描画 |
 | THIRD_PARTY.txt | Three.js、Dela Gothic One、M PLUS Rounded 1c のライセンス。ビルド後のHTMLにも同梱 |
 
 ## 参考にした公開資料

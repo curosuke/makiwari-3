@@ -5,7 +5,7 @@ import { clamp, smooth } from './game.mjs'
 const { PI, sin, cos, sqrt } = Math
 
 // 樹皮・木口・割り面を1枚にまとめ、左右の薪をまとめて描画する。
-function texture() {
+export function texture() {
   const random = rng(5348)
   return paint(512, 512, (c) => {
     c.fillStyle = '#582719'
@@ -66,7 +66,7 @@ function texture() {
 }
 
 // +Z が手前の木口。長さと半径を別々に変えられる半円柱。
-function billet() {
+export function billet() {
   const p = [],
     uv = [],
     idx = [],
@@ -99,7 +99,7 @@ function billet() {
       if (i && j) idx.push(b - 1, k - 1, b, b, k - 1, k)
     }
   }
-  for (const [z, r] of [sections[0], sections.at(-1)]) {
+  for (const [z, r] of [sections[0], sections[sections.length - 1]]) {
     const front = z > 0,
       mid = vertex(0, 0, z, 0.75, 0.25, 0.78)
     for (let i = 0; i <= count; i++) {
@@ -128,7 +128,7 @@ function billet() {
 
 // 奥の8段から、手前の7・6・5段へ。36 + 28 + 21 + 15 = 100。
 // 下の2本が入った場所だけを次段の候補にする。
-function slots(seed) {
+export function slots(seed) {
   const r = rng(seed),
     result = []
   for (let layer = 0; layer < 4; layer++) {

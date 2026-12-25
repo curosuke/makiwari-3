@@ -270,6 +270,9 @@ dialog .primary {
   padding: 0.25em 0.8em;
 }
 #loading {
+  z-index: 5;
+  align-content: center;
+  gap: 1rem;
   background: #ffe8ae;
   display: grid;
   place-items: center;

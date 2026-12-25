@@ -25,7 +25,11 @@ export function postText(score, saved, best) {
 export function postLinks(body, url) {
   const text = body + (url ? '\n' + url : '')
   const param = encodeURIComponent(text)
-  return { text, x: 'https://x.com/intent/tweet?text=' + param, line: 'https://line.me/R/share?text=' + param }
+  return {
+    text,
+    x: 'https://x.com/intent/tweet?text=' + param,
+    line: 'https://line.me/R/share?text=' + param,
+  }
 }
 
 export function setupShare($, get) {
@@ -71,7 +75,12 @@ export function setupShare($, get) {
       } finally {
         draw()
       }
-      c.drawImage($('logo'), 370, 8, 700, 181)
+      if ($('logo').hidden) {
+        c.font = '900 102px sans-serif'
+        c.fillStyle = '#49230f'
+        c.textAlign = 'center'
+        c.fillText('巻き割り3', 720, 138)
+      } else c.drawImage($('logo'), 370, 8, 700, 181)
       const badge = c.createLinearGradient(0, 634, 0, 808)
       badge.addColorStop(0, '#fffbde')
       badge.addColorStop(1, '#ffdf97')
@@ -79,7 +88,8 @@ export function setupShare($, get) {
       c.strokeStyle = '#552714'
       c.fillStyle = badge
       c.beginPath()
-      c.roundRect(404, 638, 632, 140, 56)
+      if (c.roundRect) c.roundRect(404, 638, 632, 140, 56)
+      else c.rect(404, 638, 632, 140)
       c.fill()
       c.stroke()
       c.textAlign = 'center'
@@ -119,7 +129,8 @@ export function setupShare($, get) {
     reset()
     try {
       const payload = { title: '巻き割り3', text: body, ...(url ? { url } : {}) }
-      if (attachment && navigator.canShare?.({ ...payload, files: [attachment] })) payload.files = [attachment]
+      if (attachment && navigator.canShare?.({ ...payload, files: [attachment] }))
+        payload.files = [attachment]
       await navigator.share(payload)
     } catch (err) {
       if (err.name !== 'AbortError') $('shareStatus').textContent = '文章をコピーして共有できます'

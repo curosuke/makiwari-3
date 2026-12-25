@@ -4,6 +4,7 @@ import { title } from './mark.js'
 import soundBank from './audio.js'
 const bank = soundBank()
 import createScene from './world.js'
+import createCanvas from './canvas.js'
 const $ = (id) => document.getElementById(id)
 const load = (key) => {
   try {
@@ -115,7 +116,12 @@ function draw() {
     $('meterFill').style.transform = 'scaleX(' + fraction + ')'
     $('meterFill').style.background = g.phase === 'judge' && fraction < 0.28 ? '#ff6336' : '#aee354'
   }
-  scene.draw(g, t)
+  try {
+    scene.draw(g, t)
+  } catch (err) {
+    if ($('game').dataset.renderer === 'webgl') recover(err)
+    else fail(err)
+  }
 }
 function press() {
   if (!ready || g.paused) return
@@ -160,7 +166,10 @@ function wire() {
     $('full').title = $('full').ariaLabel = full ? '全画面を終了' : '全画面'
     $('full')
       .querySelector('path')
-      .setAttribute('d', full ? 'M5 12h7V5m8 0v7h7M5 20h7v7m8 0v-7h7' : 'M12 5H5v7m15-7h7v7M5 20v7h7m8 0h7v-7')
+      .setAttribute(
+        'd',
+        full ? 'M5 12h7V5m8 0v7h7M5 20h7v7m8 0v-7h7' : 'M12 5H5v7m15-7h7v7M5 20v7h7m8 0h7v-7',
+      )
   })
   bind('full', async () => {
     try {
@@ -174,7 +183,8 @@ function wire() {
     e.preventDefault()
     dismiss(mode === 'result')
   }
-  $('play').onpointerdown = (e) => {
+  $('game').onpointerdown = (e) => {
+    if (e.target !== $('play')) return
     if (g.phase !== 'title' && e.isPrimary && e.button === 0) {
       e.preventDefault()
       press()
@@ -205,19 +215,89 @@ function wire() {
     if (document.hidden) pause()
   })
   addEventListener('resize', () => {
-    scene.resize()
-    draw()
+    if (ready) {
+      scene.resize()
+      draw()
+    }
   })
+}
+// WebGL コンテキスト取得後は同じ要素に 2D を割り当てられないため入れ替える。
+function newSurface() {
+  const canvas = $('play')
+  const fresh = canvas.cloneNode(false)
+  fresh.removeAttribute('data-engine')
+  canvas.replaceWith(fresh)
+  return fresh
+}
+async function useCanvas() {
+  scene = await createCanvas(newSurface())
+  $('game').dataset.renderer = 'canvas'
+  scene.draw(g, t)
+}
+async function openScene() {
+  if (new URLSearchParams(location.search).get('lite') !== '1') {
+    try {
+      const canvas = $('play')
+      const gl =
+        canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' }) ||
+        canvas.getContext('webgl2', { alpha: true })
+      if (gl) {
+        scene = createScene(canvas, gl)
+        scene.draw(g, t)
+        if (gl.isContextLost()) throw Error('WebGL 初回描画が中断されました')
+        $('game').dataset.renderer = 'webgl'
+        canvas.addEventListener('webglcontextlost', recover, { once: true })
+        return
+      }
+    } catch (e) {
+      console.warn('3D 描画を開始できないため軽量表示を使います', e)
+      scene?.dispose?.()
+    }
+  }
+  await useCanvas()
+}
+async function recover(err) {
+  if ($('game').dataset.renderer !== 'webgl') return
+  $('game').dataset.renderer = 'switching'
+  ready = false
+  const loader = $('loading')
+  loader.textContent = '軽量表示に切り替えています…'
+  loader.hidden = false
+  console.warn('軽量表示に切り替えます', err)
+  try {
+    pause()
+    scene.dispose?.()
+    await useCanvas()
+    last = performance.now()
+    ready = true
+    loader.hidden = true
+  } catch (e) {
+    fail(e)
+  }
+}
+function fail(err) {
+  ready = false
+  console.error(err)
+  const loader = $('loading')
+  loader.hidden = false
+  loader.textContent = 'ゲームの準備に失敗しました。'
+  const retry = document.createElement('a')
+  retry.href = '?lite=1'
+  retry.textContent = '軽量表示で再読み込み'
+  loader.append(retry)
 }
 async function init() {
   g = new Run(Math.random, transition)
-  scene = createScene($('play'))
   soundLabel()
   refresh()
-  draw()
   await Promise.all([
-    title($('logo')),
-    document.fonts.ready,
+    openScene(),
+    title($('logo')).catch(() => {
+      const logo = $('logo')
+      logo.hidden = true
+      logo.parentElement.append('巻き割り3')
+    }),
+    document.fonts?.ready?.catch(() => {}),
     document
       .querySelector('picture img')
       .decode()
@@ -257,7 +337,7 @@ async function init() {
     }
   function frame() {
     const at = performance.now()
-    if (!manual && !g.paused && (g.phase !== 'title' || at - last > 30)) {
+    if (ready && !manual && !g.paused && (g.phase !== 'title' || at - last > 30)) {
       if (g.phase !== 'title') scene.measure(at - last)
       tick(at)
       draw()
@@ -267,7 +347,4 @@ async function init() {
   last = performance.now()
   requestAnimationFrame(frame)
 }
-init().catch((err) => {
-  console.error(err)
-  $('loading').textContent = '読み込みに失敗しました。WebGL 2 対応のブラウザで開いてください。'
-})
+init().catch(fail)

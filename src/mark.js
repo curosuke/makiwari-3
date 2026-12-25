@@ -1,8 +1,9 @@
 export async function title(canvas) {
-  await Promise.all([
-    document.fonts.load('800 144px Round', '巻き割り'),
-    document.fonts.load('400 160px Dela', '3'),
-  ])
+  if (document.fonts)
+    await Promise.allSettled([
+      document.fonts.load('800 144px Round', '巻き割り'),
+      document.fonts.load('400 160px Dela', '3'),
+    ])
   const c = canvas.getContext('2d')
   c.scale(2, 2)
   c.lineJoin = c.lineCap = 'round'

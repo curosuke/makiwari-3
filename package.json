@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "bake": "node bake.mjs",
+    "test:compat": "node build.mjs && node compat.test.mjs",
     "build": "node build.mjs",
     "pages": "node build.mjs --pages",
     "test": "node --test logic.test.mjs share.test.mjs",

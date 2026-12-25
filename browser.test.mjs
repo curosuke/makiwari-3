@@ -24,6 +24,7 @@ async function make(width, height, touch = false) {
   })
   await p.goto(url)
   await p.locator('#loading').waitFor({ state: 'hidden' })
+  assert.equal(await p.locator('#game').getAttribute('data-renderer'), 'webgl')
   return p
 }
 try {
@@ -82,6 +83,22 @@ try {
   await p.locator('#loading').waitFor({ state: 'hidden' })
   assert.equal(await p.locator('#record').textContent(), '2')
   console.log('キーボード・クリック・停止・再挑戦・保存・共有画像 OK')
+  await click('start')
+  await mode('judge')
+  await key('Space')
+  await mode('hit')
+  await mode('judge')
+  await p
+    .locator('#play')
+    .evaluate((canvas) => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  await p.locator('#game[data-renderer="canvas"]').waitFor()
+  await p.locator('#sheet').waitFor()
+  assert.equal(await p.locator('#score').innerText(), '1')
+  await click('ok')
+  await p.mouse.click(480, 290)
+  await mode('hit')
+  assert.equal(await p.locator('#score').innerText(), '2')
+  console.log('WebGL 喪失からの切替・記録維持・クリック再開 OK')
   await p.close()
   const m = await make(390, 844, true)
   const tap = (sel) => m.locator('#' + sel).tap()

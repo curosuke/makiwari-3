@@ -7,7 +7,9 @@ mkdirSync(prefix, { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: process.argv.includes('--lite')
+    ? ['--disable-webgl']
+    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 const errors = []
 try {

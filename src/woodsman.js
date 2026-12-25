@@ -20,7 +20,7 @@ function turned(rows, steps, turns, repeats) {
     idx = []
   for (let j = 0; j < rows.length; j++) {
     const [y, x, z = x, dx = 0, dz = 0] = rows[j]
-    const h = (y - rows[0][0]) / (rows.at(-1)[0] - rows[0][0])
+    const h = (y - rows[0][0]) / (rows[rows.length - 1][0] - rows[0][0])
     for (let i = 0; i <= steps; i++) {
       const a = (i / steps - 0.5) * TAU
       p.push(dx + x * sin(a), y, dz + z * cos(a))
