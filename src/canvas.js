@@ -1,20 +1,24 @@
 import { clamp, smooth } from './game.mjs'
-import { pose } from './pose.js'
+import { pose, frameHeight } from './pose.js'
 import { slots } from './pile.js'
 import { canvasEffects } from './canvas-effects.js'
-import sheet from '../assets/poses.webp'
-import frames from '../assets/poses.json'
+import basicSheet from '../assets/poses.webp'
+import realSheet from '../assets/forest-poses.webp'
+import basicFrames from '../assets/poses.json'
+import realFrames from '../assets/forest-poses.json'
 
-const up = 13 / Math.hypot(13, 3.2)
-const depth = 3.2 / Math.hypot(13, 3.2)
 const mix = (a, b, t) => a + (b - a) * t
 
 // WebGL 2 が使えないときだけ、同じモデルから書き出したコマをデコードする。
-export default async function createCanvas(canvas) {
+export default async function createCanvas(canvas, real = false) {
+  const pitch = real ? 5.5 : 3.2
+  const up = 13 / Math.hypot(13, pitch),
+    depth = pitch / Math.hypot(13, pitch)
+  const frames = real ? realFrames : basicFrames
   const context = canvas.getContext('2d')
   if (!context) throw Error('Canvas 2D を初期化できませんでした')
   const atlas = new Image()
-  atlas.src = sheet
+  atlas.src = real ? realSheet : basicSheet
   await atlas.decode()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = canvasEffects()
@@ -68,9 +72,9 @@ export default async function createCanvas(canvas) {
     const shown = count - 1 + arrival
     if (!shown && flight < 0.253) return
     const open = smooth((w - 8.25) / 1.7)
-    const scale = 0.62 + 0.38 * open
+    const scale = real ? 0.4 + 0.26 * smooth((w - 3.6) / 2) : 0.62 + 0.38 * open
     const offset = Math.min(3.93, w / 2 - 0.99 * scale) + slide * (w / 2 + 1.6)
-    const z = 1 + (1 - open) * (2.43 + clamp((h - 6.05) / 4) * 0.45)
+    const z = real ? -0.16 : 1 + (1 - open) * (2.43 + clamp((h - 6.05) / 4) * 0.45)
     const radius = Math.max(0.106, Math.min(0.19, 0.84 / (Math.sqrt(shown * 2) + 1.66)))
     const length = 0.41 + radius * 2.05
     for (const { d, stack } of sides) {
@@ -80,7 +84,7 @@ export default async function createCanvas(canvas) {
         offset * d,
         depth * (z + (stack[count - 1].layer * length * scale) / 2),
         span * 1.18,
-        0.18 * scale + 0.14 * stack[count - 1].layer * scale,
+        (real ? 0.31 : 0.18) * scale + (real ? 0.28 : 0.14) * stack[count - 1].layer * scale,
         0.8 * clamp(shown),
       )
       for (let i = 0; i < count; i++) {
@@ -121,7 +125,7 @@ export default async function createCanvas(canvas) {
   function compose(c, g, t) {
     const W = c.canvas.width,
       H = c.canvas.height
-    const height = Math.max(6.05, (7.07 * H) / W),
+    const height = frameHeight(W, H, real),
       unit = H / height,
       width = W / unit
     const still = reduced.matches
@@ -138,28 +142,32 @@ export default async function createCanvas(canvas) {
       alarm,
       focus,
       shake,
+      axeX,
+      axeDrop,
       exit,
       position,
       size,
       angle,
       pile,
-    } = pose(g, width, height, still)
+    } = pose(g, width, height, still, real)
     c.save()
     c.imageSmoothingQuality = 'medium'
     c.translate(W / 2, H / 2)
     c.scale(unit, unit)
     c.translate(-shake * 0.52, shake * up)
-    effects.back(c, t, width, height, still)
+    if (!real) effects.back(c, t, width, height, still)
     c.save()
     c.translate(0, focus * up)
-    shadow(c, -1.8, 0, 1.35, 0.22, 0.55)
-    shadow(c, 1.97, -0.04, 1.29, 0.2, 0.59)
-    shadow(c, 2.65, -0.11, 1.02, 0.16, 0.4)
-    for (const d of [-1, 1]) {
-      shadow(c, -1.85 + d * 0.315, 0.02, 0.53, 0.137, 0.83)
-      shadow(c, 1.87 + d * 0.236, -0.02, 0.34, 0.096, 0.8)
+    if (!real) {
+      shadow(c, -1.8, 0, 1.35, 0.22, 0.55)
+      shadow(c, 1.97, -0.04, 1.29, 0.2, 0.59)
+      shadow(c, 2.65, -0.11, 1.02, 0.16, 0.4)
+      for (const d of [-1, 1]) {
+        shadow(c, -1.85 + d * 0.315, 0.02, 0.53, 0.137, 0.83)
+        shadow(c, 1.87 + d * 0.236, -0.02, 0.34, 0.096, 0.8)
+      }
     }
-    shadow(c, 0, 0.015, 1.39, 0.3, 0.8)
+    shadow(c, 0, 0.015, 1.39, real ? 0.5 : 0.3, 0.8)
     const man =
       s > 0.03
         ? 'axe' + Math.round(s * 15)
@@ -180,7 +188,7 @@ export default async function createCanvas(canvas) {
             : !still && Math.abs((t % 4.05) - 3.67) < 0.055
               ? 'wink'
               : 'reach0'
-    sprite(c, fox)
+    if (!real) sprite(c, fox)
     sprite(c, 'base')
     if (p !== 'ready' && party < 0 && !hit && tear < 0 && size > 0) {
       shadow(c, 0, -0.828 * up, 0.63, 0.146, (1 - lift) * 0.56 * (1 - clamp(exit * 4)))
@@ -191,7 +199,7 @@ export default async function createCanvas(canvas) {
       sprite(c, g.kind)
       c.restore()
     }
-    sprite(c, man)
+    if (!real) sprite(c, man)
     if (hit || tear >= 0) {
       c.save()
       c.translate(0, -0.82 * up)
@@ -200,8 +208,15 @@ export default async function createCanvas(canvas) {
       c.restore()
     }
     stackLogs(c, g.kind, size, ...pile)
+    if (real) {
+      c.save()
+      c.translate(axeX, axeDrop * up)
+      if (!still && s === 0) c.translate(0, -0.009 * Math.sin(t * 2.45))
+      sprite(c, 'axe' + Math.round(s * 20))
+      c.restore()
+    }
     c.restore()
-    effects.front(c, hit ? a / 1000 : -1, tear, party, width, height, still)
+    effects.front(c, hit ? a / 1000 : -1, tear, party, width, height, still, real, focus)
     c.restore()
   }
   function portrait(kind) {

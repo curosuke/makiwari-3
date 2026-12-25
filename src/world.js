@@ -1,4 +1,6 @@
-import { pose } from './pose.js'
+import { pose, frameHeight } from './pose.js'
+import { woodFinish, finishToys, sunlight } from './natural.js'
+import createAxe from './axe.js'
 import * as T from 'three'
 import createFox from './fox.js'
 import createWoodsman from './woodsman.js'
@@ -10,7 +12,7 @@ import { ambience } from './effects.js'
 import { particles } from './particles.js'
 import createPile from './pile.js'
 
-export function createStage(canvas, context) {
+export function createStage(canvas, context, cedar) {
   const r = new T.WebGLRenderer({
     canvas,
     context,
@@ -34,16 +36,22 @@ export function createStage(canvas, context) {
   r.shadowMap.type = T.PCFSoftShadowMap
   const rim = new T.DirectionalLight(0xffe2ab, 1.63)
   rim.position.set(2, 4, -4)
-  world.add(new T.HemisphereLight(0xfffaf4, 0xffd1c3, 1.72), key, rim)
-  const fox = createFox(),
-    man = createWoodsman()
-  fox.root.position.set(1.87, 0, -0.18)
-  man.root.position.set(-1.85, 0, 0)
-  const base = stump()
-  world.add(man.root, fox.root, base)
+  const sky = new T.HemisphereLight(0xfffaf4, 0xffd1c3, 1.72)
+  world.add(sky, key, rim)
+  const finish = cedar ? woodFinish(cedar) : undefined
+  if (cedar) sunlight(world, key, rim, sky)
+  const fox = cedar ? null : createFox(),
+    man = cedar ? createAxe() : createWoodsman()
+  if (fox) {
+    fox.root.position.set(1.87, 0, -0.18)
+    man.root.position.set(-1.85, 0, 0)
+    world.add(fox.root)
+  }
+  const base = stump(finish)
+  world.add(man.root, base)
   const stock = {
-    log: log(false),
-    fork: log(true),
+    log: log(false, finish),
+    fork: log(true, finish),
     blue: bird('blue'),
     chick: bird('chick'),
     owl: bird('owl'),
@@ -51,39 +59,43 @@ export function createStage(canvas, context) {
     bear: bear(),
     woodBear: bear(true),
   }
+  if (cedar) finishToys(stock, finish)
   for (const v of Object.values(stock)) world.add(v)
   world.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true
   })
   const floor = new T.Mesh(
     new T.PlaneGeometry(11, 7),
-    new T.ShadowMaterial({ color: 0x581e0c, opacity: 0.32, depthWrite: false }),
+    new T.ShadowMaterial({
+      color: cedar ? 0x1c1008 : 0x581e0c,
+      opacity: cedar ? 0.54 : 0.32,
+      depthWrite: false,
+    }),
   )
   floor.receiveShadow = true
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -0.008
   world.add(floor)
-  return { r, world, camera, key, man, fox, base, stock, floor }
+  return { r, world, camera, key, man, fox, base, stock, floor, finish }
 }
 
-export default function createScene(canvas, context) {
-  const { r, world, camera, key, man, fox, stock } = createStage(canvas, context)
+export default function createScene(canvas, context, cedar) {
+  const { r, world, camera, key, man, fox, stock, finish } = createStage(canvas, context, cedar)
+  const real = !!cedar,
+    pitch = real ? 5.5 : 3.2
   const shade = shadow(0, 0.828, 0, 0.62, 0.58, 0.52)
-  world.add(
-    shade,
-    shadow(0, 0, 0, 1.52, 1.24, 0.86),
-    shadow(1.97, 0, -0.19, 1.24, 0.76, 0.61),
-    shadow(-1.82, 0, 0, 1.31, 0.77, 0.58),
-  )
-  const air = ambience(world),
-    dust = particles(world),
-    stack = createPile(world)
-  for (const d of [-1, 1])
-    world.add(
-      shadow(-1.85 + d * 0.315, 0.01, 0.09, 0.48, 0.54, 0.84),
-      shadow(1.87 + d * 0.236, 0.01, -0.094, 0.32, 0.36, 0.74),
-    )
-  world.add(shadow(2.65, 0, -0.46, 0.99, 0.68, 0.38))
+  world.add(shade, shadow(0, 0, 0, 1.52, 1.24, 0.86))
+  if (!real) world.add(shadow(1.97, 0, -0.19, 1.24, 0.76, 0.61), shadow(-1.82, 0, 0, 1.31, 0.77, 0.58))
+  const air = ambience(world, real),
+    dust = particles(world, real),
+    stack = createPile(world, finish?.pileMap)
+  if (!real)
+    for (const d of [-1, 1])
+      world.add(
+        shadow(-1.85 + d * 0.315, 0.01, 0.09, 0.48, 0.54, 0.84),
+        shadow(1.87 + d * 0.236, 0.01, -0.094, 0.32, 0.36, 0.74),
+      )
+  if (!real) world.add(shadow(2.65, 0, -0.46, 0.99, 0.68, 0.38))
   let width,
     height,
     res,
@@ -111,7 +123,7 @@ export default function createScene(canvas, context) {
     res = scale * Math.min(devicePixelRatio, 2, Math.sqrt(3100000 / w / h))
     r.setPixelRatio(res)
     r.setSize(w, h, false)
-    height = Math.max(6.05, (7.07 * h) / w)
+    height = frameHeight(w, h, real)
     width = (height * w) / h
     Object.assign(camera, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 })
     camera.updateProjectionMatrix()
@@ -154,15 +166,21 @@ export default function createScene(canvas, context) {
       alarm,
       focus,
       shake,
+      axeX,
+      axeDrop,
       exit,
       position,
       size,
       angle,
       pile,
-    } = pose(g, width, height, reduced.matches)
+    } = pose(g, width, height, reduced.matches, real)
     man.update(t, s, joy, alarm)
-    fox.update(t, reach, joy, alarm, feeding ? smooth(a / 72) : reach)
-    camera.position.set(shake * 0.52, focus + 3.2 + shake, 13)
+    if (real) {
+      man.root.position.x += axeX
+      man.root.position.y -= axeDrop
+    }
+    fox?.update(t, reach, joy, alarm, feeding ? smooth(a / 72) : reach)
+    camera.position.set(shake * 0.52, focus + pitch + shake, 13)
     camera.lookAt(shake * 0.52, focus + shake, 0)
     for (const [k, ob] of Object.entries(stock)) ob.visible = k === g.kind && p !== 'ready' && party < 0
     const item = stock[g.kind]
@@ -180,7 +198,7 @@ export default function createScene(canvas, context) {
   function printScene(context, score) {
     r.setPixelRatio(1)
     r.setSize(1440, 810, false)
-    height = 6.05
+    height = frameHeight(1440, 810, real)
     width = (height * 16) / 9
     Object.assign(camera, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 })
     camera.updateProjectionMatrix()
@@ -197,7 +215,12 @@ export default function createScene(canvas, context) {
     portrait,
     printScene,
     measure,
-    dispose: () => r.dispose(),
+    dispose: (retire = false) => {
+      world.environment?.dispose()
+      key.shadow.dispose()
+      r.dispose()
+      if (retire) r.forceContextLoss()
+    },
     stats: () => ({ ...r.info.render }),
   }
 }

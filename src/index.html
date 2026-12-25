@@ -29,7 +29,8 @@
 </header>
 <section id="home">
 <h1 aria-label="巻き割り3"><canvas id="logo" width="2100" height="544"></canvas></h1>
-<div id="entry"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button>
+<div id="entry"><div id="actions"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button>
+<button id="skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 5 1 10l4 2 1-2v11h12V10l1 2 4-2-2-5-5-2c-1 4-7 4-8 0Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>スキン</button></div>
 <p class="hint">薪はタップで割る　ぬいぐるみは見送る</p></div>
 </section>
 <div id="hud">
@@ -38,6 +39,14 @@
 <div id="call"></div><div id="party"><small>おめでとう！</small><strong id="number"></strong> 本達成</div>
 <p id="tip" class="hint">タップ または スペースキー</p>
 </div>
+<dialog id="skins" aria-labelledby="skinTitle">
+  <h2 id="skinTitle">スキンを選ぶ</h2>
+  <div id="looks">
+    <button data-look="classic" aria-pressed="true"><img alt="" src="DEFAULTLOOK"><span>クラシック</span></button>
+    <button data-look="real" aria-pressed="false"><img alt="" src="FORESTLOOK"><span>超リアル</span></button>
+  </div>
+  <button id="skinsClose">閉じる</button>
+</dialog>
 <dialog id="sheet" aria-labelledby="heading">
 <h2 id="heading"></h2>
 <div id="guide"><div id="samples"><div><img id="yes" alt="木彫りのクマ"><b>木彫りも割る</b></div><div><img id="no" alt="ぬいぐるみのクマ"><b>ぬいぐるみは待つ</b></div></div><p>薪が来たら画面をタップ！<br>スペースキーでも割れます。</p><p>木目があれば、動物の形でも薪。<br>ぬいぐるみは何個続いても見送ろう。</p></div>

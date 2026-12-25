@@ -1,100 +1,127 @@
-// 短い打音、裂ける繊維、木の共鳴を重ねる。音声ファイルやネットワークは不要。
-export default function soundBank() {
-  let audio, out, noise
+import foley from '../assets/foley.wav'
+
+// 同梱のモノラル PCM16。斧・木の繊維・落下音を合わせた3打、置く音2種、風切り音、木片の順。
+const cuts = [0, 0.6, 1.2, 1.8, 2, 2.2, 2.4, 2.6]
+
+function decode(audio) {
+  // 2.6秒分だけなので、最初の操作で同期展開。音声の読み込みを待たず最初の1打から鳴らせる。
+  const bytes = atob(foley.slice(foley.indexOf(',') + 1))
+  const samples = (bytes.length - 44) / 2
+  const buffer = audio.createBuffer(1, samples, 32000)
+  const data = buffer.getChannelData(0)
+  for (let i = 0, j = 44; i < samples; i++, j += 2) {
+    const word = bytes.charCodeAt(j) | (bytes.charCodeAt(j + 1) << 8)
+    data[i] = (word >= 32768 ? word - 65536 : word) / 32768
+  }
+  return buffer
+}
+
+export default function soundBank(engine) {
+  let audio,
+    out,
+    buffer,
+    lastHit = -1,
+    placement = 0,
+    muted = false
+  const voices = new Set()
   function enable() {
-    if (!window.AudioContext) return
+    if (!engine && !window.AudioContext) return
     if (!audio) {
-      audio = new AudioContext({latencyHint:'interactive'})
-      out = audio.createGain()
-      out.gain.value = 0.48
-      out.connect(audio.destination)
-      noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
-      const buf = noise.getChannelData(0)
-      for (let i = 0; i < buf.length; i++) buf[i] = 2 * Math.random() - 1
+      try {
+        audio = engine || new AudioContext({ latencyHint: 'interactive' })
+        buffer = decode(audio)
+        out = audio.createGain()
+        out.gain.value = muted ? 0 : 0.82
+        out.connect(audio.destination)
+      } catch {
+        // 端末側で音声の初期化が拒否されてもゲームは続行する。
+        return
+      }
     }
-    if (audio.state === 'suspended') audio.resume().catch(() => {})
+    if (!engine && audio.state === 'suspended') audio.resume().catch(() => {})
   }
-  function tone(f0, f1, duration, level, delay = 0, kind = 'sine') {
-    const osc = audio.createOscillator(),
-      t = audio.currentTime + delay
-    osc.type = kind
-    osc.frequency.setValueAtTime(f0, t)
-    osc.frequency.exponentialRampToValueAtTime(f1, t + duration)
-    env(osc, t, duration, level, 0.003)
-    osc.start(t)
-    osc.stop(t + duration + 0.02)
+
+  function route(source, gain) {
+    source.connect(gain).connect(out)
+    voices.add(source)
+    source.onended = () => {
+      voices.delete(source)
+      source.disconnect()
+      gain.disconnect()
+    }
   }
-  function env(node, t, dt, level, attack) {
+
+  function sample(index, at, rate, volume) {
+    const src = audio.createBufferSource()
+    src.buffer = buffer
+    src.playbackRate.value = rate
     const gain = audio.createGain()
-    gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.linearRampToValueAtTime(level, t + attack)
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + dt)
-    node.connect(gain).connect(out)
+    gain.gain.value = volume
+    route(src, gain)
+    src.start(at, cuts[index], cuts[index + 1] - cuts[index])
   }
-  function puff(f0, f1, duration, level, delay = 0, attack = 0.004) {
-    const s = audio.createBufferSource(),
-      bp = audio.createBiquadFilter(),
-      t = audio.currentTime + delay
-    s.buffer = noise
-    bp.type = 'bandpass'
-    bp.Q.value = 0.85
-    bp.frequency.setValueAtTime(f0, t)
-    bp.frequency.exponentialRampToValueAtTime(f1, t + duration)
-    s.connect(bp)
-    env(bp, t, duration, level, attack)
-    s.start(t, Math.random() * 0.55, duration + 0.01)
+
+  // 短い合図だけに使い、打撃の瞬間には重ねない。
+  function cue(at, from, to, duration, level) {
+    const osc = audio.createOscillator()
+    osc.frequency.setValueAtTime(from, at)
+    osc.frequency.exponentialRampToValueAtTime(to, at + duration)
+    const gain = audio.createGain()
+    gain.gain.setValueAtTime(0, at)
+    gain.gain.linearRampToValueAtTime(level, at + 0.006)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration)
+    route(osc, gain)
+    osc.start(at)
+    osc.stop(at + duration)
   }
-  function play(id) {
-    if (!audio || audio.state === 'closed') return
-    const v = 0.945 + 0.11 * Math.random()
-    if (id === 'swing') puff(580, 2700, 0.135, 0.32, 0, 0.064)
-    if (id === 'hit') {
-      puff(3200, 500, 0.086, 1.08)
-      tone(192 * v, 69, 0.23, 0.84)
-      tone(590 * v, 340, 0.13, 0.36, 0.004, 'triangle')
-      tone(910 * v, 845, 0.15, 0.1)
-      for (let i = 0; i < 8; i++)
-        puff(4200 * v, 1450, 0.038, 0.51 - i * 0.052, 0.009 + i * 0.011 + Math.random() * 0.007)
-      for (let i = 0; i < 2; i++) {
-        const start = 0.213 + i * 0.041
-        tone((239 + i * 109) * v, 131, 0.107, 0.18, start)
-        puff(2200, 850, 0.065, 0.15, start)
-      }
-    }
-    if (id === 'judge') {
-      tone(164 * v, 87, 0.163, 0.36)
-      tone(315, 190, 0.084, 0.24)
-      puff(990, 380, 0.091, 0.26)
-    }
-    if (id === 'fly') {
-      tone(1630, 2940, 0.126, 0.11)
-      tone(1970, 2450, 0.093, 0.08, 0.097)
-      puff(1200, 640, 0.13, 0.18)
-      puff(1550, 850, 0.144, 0.11, 0.102)
-    }
-    if (id === 'oops') puff(890, 2900, 0.138, 0.32, 0, 0.06)
-    if (id === 'festival') {
-      for (let j = 0; j < 3; j++) {
-        const time = 0.14 + 0.54 * j
-        tone(108, 52, 0.41, 0.7, time)
-        puff(910, 212, 0.43, 0.51, time)
-        for (let k = 0; k < 16; k++) puff(4900, 900, 0.085, 0.14, time + 0.08 + Math.random() * 0.44)
-      }
-    }
-    if (id === 'miss') {
-      tone(292, 78, 0.44, 0.51, 0, 'triangle')
-      tone(233, 64, 0.38, 0.27, 0.028, 'triangle')
-    }
-    if (id === 'ready' || id === 'tap') {
-      tone(410, 730, 0.103, 0.28)
-      puff(2300, 1200, 0.06, 0.15)
+
+  function play(id, at = audio?.currentTime) {
+    if (!out || muted || audio.state === 'closed') return
+    const pitch = 0.965 + Math.random() * 0.07
+    switch (id) {
+      case 'swing':
+      case 'oops':
+        sample(5, at, pitch * 1.11, 0.82)
+        break
+      case 'hit':
+        // 連続で同じ打撃を使わず、斧が当たるフレームから再生。
+        lastHit =
+          lastHit < 0 ? Math.floor(Math.random() * 3) : (lastHit + 1 + Math.floor(Math.random() * 2)) % 3
+        sample(lastHit, at, pitch, 1)
+        break
+      case 'judge':
+        placement = 1 - placement
+        sample(3 + placement, at, pitch, 0.81)
+        break
+      case 'tap':
+      case 'ready':
+        sample(6, at, pitch * 1.24, 0.63)
+        break
+      case 'fly':
+        sample(5, at, pitch * 0.86, 0.83)
+        cue(at, 1070, 2140, 0.14, 0.06)
+        break
+      case 'miss':
+        sample(3, at, pitch * 0.7, 1)
+        cue(at, 239, 64, 0.45, 0.16)
+        break
+      case 'festival':
+        for (let j = 0; j < 3; j++) {
+          const t = at + 0.14 + 0.54 * j
+          cue(t, 113, 46, 0.42, 0.39)
+          sample(3, t, pitch * 0.64, 1)
+          sample(6, t + 0.08, pitch * 1.2, 0.58)
+          sample(4, t + 0.156, pitch * 0.95, 0.49)
+        }
+        break
     }
   }
-  return {
-    enable,
-    play,
-    mute: (off) => {
-      if (out) out.gain.setTargetAtTime(off ? 0 : 0.48, audio.currentTime, 0.012)
-    },
+  function mute(off) {
+    muted = off
+    if (!out) return
+    const now = audio.currentTime
+    out.gain.setTargetAtTime(off ? 0 : 0.82, now, 0.006)
+    if (off) for (const source of voices) source.stop(now + 0.035)
   }
+  return { enable, play, mute }
 }

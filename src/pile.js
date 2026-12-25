@@ -178,10 +178,10 @@ function handoff(side) {
   return { center, turn, length, radius: length * 0.378 }
 }
 
-export default function createPile(world) {
+export default function createPile(world, pileMap) {
   const wood = new T.InstancedMesh(
     billet(),
-    new T.MeshLambertMaterial({ map: texture(), vertexColors: true }),
+    new T.MeshLambertMaterial({ map: pileMap || texture(), vertexColors: true }),
     200,
   )
   wood.frustumCulled = false
@@ -222,9 +222,9 @@ export default function createPile(world) {
     lastSlide = slide
     wood.count = 2 * Math.max(0, count - (arrival < 0 ? 1 : 0))
     const open = smooth((width - 8.25) / 1.7)
-    const scale = 0.62 + 0.38 * open
+    const scale = pileMap ? 0.4 + 0.26 * smooth((width - 3.6) / 2) : 0.62 + 0.38 * open
     const x = Math.min(3.93, width * 0.5 - 0.99 * scale) + slide * (width / 2 + 1.6)
-    const z = 1 + (1 - open) * (2.43 + clamp((height - 6.05) / 4) * 0.45)
+    const z = pileMap ? -0.16 : 1 + (1 - open) * (2.43 + clamp((height - 6.05) / 4) * 0.45)
     const shown = Math.max(0, count - 1 + Math.max(arrival, 0))
     const radius = Math.max(0.106, Math.min(0.19, 0.84 / (sqrt(shown * 2) + 1.66)))
     const length = 0.41 + radius * 2.05
@@ -263,7 +263,11 @@ export default function createPile(world) {
       }
       shade.position.set(side * x + (edgeL + edgeR) * 0.5, 0.001, z + depth * 0.5)
       shade.scale.set((edgeR - edgeL) * 0.74 + 0.084 * scale, (depth + length * scale) * 0.795, 1)
-      shade.material.opacity = 0.83 * clamp(shown)
+      if (pileMap) {
+        shade.scale.x *= 1.12
+        shade.scale.y *= 1.3
+      }
+      shade.material.opacity = (pileMap ? 0.98 : 0.83) * clamp(shown)
     }
     wood.instanceMatrix.needsUpdate = true
     wood.instanceColor.needsUpdate = true

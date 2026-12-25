@@ -5,6 +5,9 @@ import soundBank from './audio.js'
 const bank = soundBank()
 import createScene from './world.js'
 import createCanvas from './canvas.js'
+import { loadWood } from './natural.js'
+import forest from '../assets/forest.webp'
+import forestTall from '../assets/forest-tall.webp'
 const $ = (id) => document.getElementById(id)
 const load = (key) => {
   try {
@@ -28,6 +31,61 @@ let scene,
   mode = '',
   ready = false
 const panel = $('sheet')
+const background = $('scenery').querySelector('img')
+const phone = $('scenery').querySelector('source')
+const lake = background.src,
+  lakeTall = phone.srcset
+const requested = new URLSearchParams(location.search).get('skin')
+let real = (requested || load('skin')) === 'real'
+
+async function showSkin() {
+  $('game').dataset.skin = real ? 'real' : 'classic'
+  for (const button of $('looks').children)
+    button.setAttribute('aria-pressed', String(button.dataset.look === $('game').dataset.skin))
+  phone.srcset = real ? forestTall : lakeTall
+  background.src = real ? forest : lake
+  await Promise.all([
+    openScene(),
+    background.decode().catch(() => {}),
+    title($('logo'), real).catch(() => {
+      const logo = $('logo')
+      if (!logo.hidden) logo.parentElement.append('巻き割り3')
+      logo.hidden = true
+    }),
+  ])
+}
+async function changeSkin(look) {
+  if (!ready || g.phase !== 'title') return
+  $('skins').close()
+  g.paused = false
+  if ((look === 'real') === real) return
+  ready = false
+  $('loading').textContent = '準備中…'
+  $('loading').hidden = false
+  try {
+    $('play').removeEventListener('webglcontextlost', recover)
+    scene.dispose?.(true)
+    scene = null
+    newSurface()
+    $('yes').removeAttribute('src')
+    $('no').removeAttribute('src')
+    real = look === 'real'
+    await showSkin()
+    save('skin', look)
+    if (requested) {
+      const next = new URL(location.href)
+      next.searchParams.delete('skin')
+      try {
+        history.replaceState(null, '', next)
+      } catch {}
+    }
+    last = performance.now()
+    ready = true
+    $('loading').hidden = true
+  } catch (e) {
+    fail(e)
+  }
+}
 function soundLabel() {
   $('audio').classList.toggle('silent', silent)
   $('audio').ariaLabel = $('audio').title = silent ? '音を出す' : '音を消す'
@@ -141,6 +199,18 @@ function bind(id, action) {
 function wire() {
   setupShare($, () => ({ game: g, scene, best, draw }))
   bind('start', start)
+  bind('skin', () => {
+    if (!ready || g.phase !== 'title') return
+    g.paused = true
+    $('skins').showModal()
+    $('skins').querySelector('[aria-pressed="true"]').focus({ preventScroll: true })
+  })
+  $('skins').onclose = () => {
+    g.paused = false
+    last = performance.now()
+  }
+  bind('skinsClose', () => $('skins').close())
+  for (const button of $('looks').children) button.onclick = () => changeSkin(button.dataset.look)
   bind('pause', pause)
   bind('help', () => {
     if (!$('yes').src) {
@@ -185,14 +255,14 @@ function wire() {
   }
   $('game').onpointerdown = (e) => {
     if (e.target !== $('play')) return
-    if (g.phase !== 'title' && e.isPrimary && e.button === 0) {
+    if (ready && g.phase !== 'title' && e.isPrimary && e.button === 0) {
       e.preventDefault()
       press()
     }
   }
   $('game').oncontextmenu = (e) => e.preventDefault()
   addEventListener('keydown', (e) => {
-    if (!ready || $('shareSheet').open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!ready || $('skins').open || $('shareSheet').open || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'Space' || e.code === 'Enter') {
       if (e.repeat) {
         e.preventDefault()
@@ -230,7 +300,7 @@ function newSurface() {
   return fresh
 }
 async function useCanvas() {
-  scene = await createCanvas(newSurface())
+  scene = await createCanvas(newSurface(), real)
   $('game').dataset.renderer = 'canvas'
   scene.draw(g, t)
 }
@@ -242,7 +312,7 @@ async function openScene() {
         canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' }) ||
         canvas.getContext('webgl2', { alpha: true })
       if (gl) {
-        scene = createScene(canvas, gl)
+        scene = createScene(canvas, gl, real ? await loadWood() : undefined)
         scene.draw(g, t)
         if (gl.isContextLost()) throw Error('WebGL 初回描画が中断されました')
         $('game').dataset.renderer = 'webgl'
@@ -290,19 +360,7 @@ async function init() {
   g = new Run(Math.random, transition)
   soundLabel()
   refresh()
-  await Promise.all([
-    openScene(),
-    title($('logo')).catch(() => {
-      const logo = $('logo')
-      logo.hidden = true
-      logo.parentElement.append('巻き割り3')
-    }),
-    document.fonts?.ready?.catch(() => {}),
-    document
-      .querySelector('picture img')
-      .decode()
-      .catch(() => {}),
-  ])
+  await Promise.all([showSkin(), document.fonts?.ready?.catch(() => {})])
   ready = true
   wire()
   $('loading').hidden = true

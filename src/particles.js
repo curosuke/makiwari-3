@@ -1,13 +1,31 @@
 import * as T from 'three'
-import { rng } from './timber.js'
+import { rng, paint } from './timber.js'
 import { clamp, smooth } from './game.mjs'
-export function particles(world) {
+// 小さな房と毛羽を描き、明るい日差しを受けた綿の縁を柔らかくする。
+export function cotton() {
+  const r = rng(7641)
+  return paint(96, 96, (c) => {
+    for (let i = 0; i < 540; i++) {
+      const a = r() * Math.PI * 2,
+        radius = r() ** 0.65 * 41
+      const x = 48 + radius * Math.cos(a),
+        y = 48 + radius * Math.sin(a)
+      c.fillStyle = y > 63 ? '#dcc3a388' : i % 2 ? '#fffcebbd' : '#fff9f199'
+      c.beginPath()
+      c.ellipse(x, y, r() * 2 + 0.4, r() * 6 + 0.6, a, 0, Math.PI * 2)
+      c.fill()
+    }
+  })
+}
+export function particles(world, real = false) {
   const rand = rng(62109)
   const node = new T.Object3D()
   const seeds = Array.from({ length: 146 }, () => Array.from({ length: 8 }, rand))
   const fluff = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshLambertMaterial({ color: 0xfffcf8 }),
+    real ? new T.PlaneGeometry(1.7, 1.8) : new T.IcosahedronGeometry(1, 1),
+    real
+      ? new T.MeshBasicMaterial({ map: cotton(), transparent: true, depthWrite: false, side: T.DoubleSide })
+      : new T.MeshLambertMaterial({ color: 0xfffcf8 }),
     78,
   )
   const papers = new T.InstancedMesh(
@@ -33,7 +51,7 @@ export function particles(world) {
           Math.max(0.02, 1.53 + (b * 5.9 + 0.06) * t - 8 * t * t + 0.065 * j),
           0.27 + c * t * 3.4 - 0.05 * j,
         )
-        node.rotation.set(0, 4 * f, t * d * 14)
+        node.rotation.set(real ? -0.39 : 0, real ? 0 : 4 * f, t * d * 14)
         node.scale.set(size, size * (1 + 0.48 * d), size)
         node.updateMatrix()
         fluff.setMatrixAt(i, node.matrix)

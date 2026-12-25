@@ -31,7 +31,7 @@ function flecks(geometry, material, count, palette, r) {
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return mesh
 }
-export function ambience(scene) {
+export function ambience(scene, real = false) {
   const r = rng(465),
     node = new T.Object3D()
   const leaves = flecks(
@@ -42,10 +42,10 @@ export function ambience(scene) {
     r,
   )
   const debris = flecks(
-    new T.BoxGeometry(),
+    real ? new T.ConeGeometry(0.62, 1, 4) : new T.BoxGeometry(),
     new T.MeshLambertMaterial(),
     28,
-    [0xffbe63, 0xffe497, 0xe28235, 0xac5328],
+    real ? [0x9e542c, 0xce9453, 0xffdd9f, 0x6a3418] : [0xffbe63, 0xffe497, 0xe28235, 0xac5328],
     r,
   )
   const spark = paint(128, 128, (c) => {
@@ -61,7 +61,12 @@ export function ambience(scene) {
   })
   const glint = flecks(
     new T.PlaneGeometry(),
-    new T.MeshBasicMaterial({ map: spark, transparent: true, depthWrite: false, blending: T.AdditiveBlending }),
+    new T.MeshBasicMaterial({
+      map: spark,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
     12,
     [0xfffbce],
     r,
@@ -98,7 +103,7 @@ export function ambience(scene) {
     mesh.setMatrixAt(i, node.matrix)
   }
   return (t, hit, w, h, still) => {
-    leaves.visible = glint.visible = !still
+    leaves.visible = glint.visible = !still && !real
     if (!still) {
       for (let i = 0; i < leaves.count; i++) {
         const [a, b, c, d, e] = seeds[i]
@@ -123,7 +128,7 @@ export function ambience(scene) {
       }
       glint.instanceMatrix.needsUpdate = true
     }
-    flash.visible = hit >= 0 && hit < 0.14 && !still
+    flash.visible = hit >= 0 && hit < 0.14 && !still && !real
     if (flash.visible) {
       flash.scale.setScalar(0.76 + hit * 8)
       flash.material.opacity = 0.92 * (1 - hit / 0.14) ** 1.6
@@ -140,7 +145,7 @@ export function ambience(scene) {
         0.09 + e * 0.32 + hit * (f * 6 - 2),
       )
       node.rotation.set(b * 5 + hit * 11, d * 4 + hit * 8, a * 5 - hit * 23)
-      node.scale.set(0.32 * size, size, 0.4 * size)
+      node.scale.set((real ? 0.17 : 0.32) * size, size, (real ? 0.16 : 0.4) * size)
       set(debris, i)
     }
     debris.instanceMatrix.needsUpdate = true

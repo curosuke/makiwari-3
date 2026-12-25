@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import { pathToFileURL } from 'node:url'
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
 const folder = 'render',
   fps = 30
@@ -47,7 +47,14 @@ try {
     }
     console.log(n, phase, kind)
   }
-  await part('title', 'log', 36)
+  await part('title', 'log', 25)
+  if (process.argv.includes('--skins')) {
+    await p.locator('#skin').click()
+    await p.locator('[data-look="real"]').click()
+    await p.locator('#loading').waitFor({ state: 'hidden' })
+    await part('title', 'log', 36)
+    await part('ready', 'log', 19)
+  }
   for (const [kind, decision] of [
     ['log', 'hit'],
     ['blue', 'wait'],
@@ -68,12 +75,8 @@ try {
     if (score === 100) await part('festival', kind, 81)
   }
   const script = await build({
-    stdin: {
-      contents: readFileSync('src/audio.js', 'utf8')
-        .replace("new AudioContext({latencyHint:'interactive'})", 'engine')
-        .replaceAll('audio.currentTime', 'startAt'),
-      resolveDir: process.cwd(),
-    },
+    entryPoints: ['src/audio.js'],
+    loader: { '.wav': 'dataurl' },
     bundle: true,
     write: false,
     format: 'iife',
@@ -82,14 +85,10 @@ try {
   await p.addScriptTag({ content: script.outputFiles[0].text })
   const bytes = await p.evaluate(
     async ({ n, sounds, fps }) => {
-      window.startAt = 0
-      const engine = (window.engine = new OfflineAudioContext(1, Math.ceil((n / fps) * 44100), 44100))
-      const bank = window.sfx.default()
+      const engine = new OfflineAudioContext(1, Math.ceil((n / fps) * 44100), 44100)
+      const bank = window.sfx.default(engine)
       bank.enable()
-      for (const [t, id] of sounds) {
-        window.startAt = t
-        bank.play(id)
-      }
+      for (const [t, id] of sounds) bank.play(id, t)
       const result = await engine.startRendering(),
         pcm = new Uint8Array(result.getChannelData(0).buffer)
       let base = ''

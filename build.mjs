@@ -8,7 +8,7 @@ const data = (path, type) => 'data:' + type + ';base64,' + read(path).toString('
 const code = await build({
   entryPoints: ['src/app.js'],
   bundle: true,
-  loader: { '.webp': 'dataurl' },
+  loader: { '.webp': 'dataurl', '.mp3': 'dataurl', '.wav': 'dataurl' },
   write: false,
   minify: !debug,
   format: 'iife',
@@ -18,7 +18,7 @@ const code = await build({
 })
 const js = code.outputFiles[0].text
 let html = source('src/index.html'),
-  css = source('src/style.css') + source('src/overlay.css') + source('src/share.css')
+  css = source('src/style.css') + source('src/overlay.css') + source('src/share.css') + source('src/skin.css')
 const ui = html + source('src/app.js') + source('src/share.js') + '0123456789'
 function faces(id, weight, words, name) {
   let matches = ''
@@ -79,15 +79,30 @@ const doc = html
   .replace('/*CODE*/', () => js.replaceAll('</script', '<\\/script'))
   .replace(
     '<!--LICENSE-->',
-    () => '<template id="credits">' + license.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</template>',
+    () =>
+      '<template id="credits">' + license.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</template>',
   )
+  .replace('DEFAULTLOOK', () => data('assets/look-classic.webp', 'image/webp'))
+  .replace('FORESTLOOK', () => data('assets/look-real.webp', 'image/webp'))
   .replace('LAKEMOBILE', () => data('assets/lake-tall.webp', 'image/webp'))
   .replace('LAKEDESK', () => data('assets/lake.webp', 'image/webp'))
 mkdirSync('dist', { recursive: true })
 write(debug ? 'preview.html' : 'dist/index.html', doc)
 if (pages && !debug) {
-  mkdirSync('docs', { recursive: true })
-  write('docs/index.html', doc)
+  // 公開版は選択中の風景・描画方式のデータだけを読み込む。dist 版は単一ファイルを維持。
+  mkdirSync('docs/media', { recursive: true })
+  let web = doc
+  for (const name of ['lake', 'lake-tall', 'forest', 'forest-tall', 'cedar', 'poses', 'forest-poses']) {
+    const file = name + '.webp'
+    const bytes = read('assets/' + file)
+    const embedded = 'data:image/webp;base64,' + bytes.toString('base64')
+    if (!web.includes(embedded)) throw Error('画像を確認してください ' + file)
+    const path = 'media/' + file
+    write('docs/' + path, bytes)
+    web = web.replaceAll(embedded, path + '?v=' + bytes.length)
+  }
+  write('docs/index.html', web)
+  console.log('公開用 HTML', Math.round(Buffer.byteLength(web) / 1024), 'KiB')
   write('docs/.nojekyll', '')
 }
 console.log('ビルド完了', Math.round(Buffer.byteLength(doc) / 1024) + ' KiB')

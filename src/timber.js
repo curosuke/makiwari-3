@@ -189,11 +189,11 @@ function shape(positions, uv, index, material) {
   return new T.Mesh(geo, material)
 }
 // 断面の輪郭を樹皮と表裏で共有する。半割り材の左右も同じ曲線を使い合わせ目を消す。
-function wood(R, H, side = 0) {
+function wood(R, H, side = 0, finish) {
   const big = side === 0,
-    n = big ? 114 : 36,
+    n = finish ? (big ? 258 : 92) : big ? 114 : 36,
     group = new T.Group()
-  const m = collection()
+  const m = finish || collection()
   const p = [],
     uv = [],
     ix = []
@@ -222,7 +222,10 @@ function wood(R, H, side = 0) {
       ? 0.028 * sin(9 * a) + 0.021 * cos(19 * a) + 0.052 * cos(5 * a + 0.3)
       : 0.019 * sin(5 * a) + 0.009 * cos(12 * a)
     const roots = big ? (1 - h) ** 5 * 0.24 * Math.max(0, sin(6 * a + 0.81)) ** 4 : 0
-    const rad = R * (span + ridges + roots)
+    const jag = finish
+      ? 0.013 * sin(61 * a + 1.7 * h) + 0.01 * cos(42 * a - h * 0.7) + 0.006 * sin(91 * a + h)
+      : 0
+    const rad = R * (span + ridges + roots + jag)
     return [sin(a) * rad, h * H, cos(a) * rad]
   }
   const last = rows.length - 1
@@ -262,18 +265,18 @@ function wood(R, H, side = 0) {
   }
   return group
 }
-export function stump() {
-  return wood(0.79, 0.82)
+export function stump(finish) {
+  return wood(0.79, 0.82, 0, finish)
 }
-export function log(fork) {
+export function log(fork, finish) {
   const pair = new T.Group()
   const halves = [-1, 1].map((d) => {
-    const part = wood(0.378, 1, d)
+    const part = wood(0.378, 1, d, finish)
     if (fork) {
       const twig = new T.Mesh(new T.CylinderGeometry(0.1, 0.145, 0.45, 12), [
-        collection().new,
-        collection().honey,
-        collection().new,
+        (finish || collection()).new,
+        (finish || collection()).honey,
+        (finish || collection()).new,
       ])
       twig.position.set(0.425 * d, 0.75, 0)
       twig.rotation.z = -0.76 * d
@@ -313,7 +316,13 @@ export function shadow(x, y, z, w, d, opacity) {
     })
   const mesh = new T.Mesh(
     new T.PlaneGeometry(2, 2),
-    new T.MeshBasicMaterial({ map: shadowMap, color: 0x46160f, transparent: true, opacity, depthWrite: false }),
+    new T.MeshBasicMaterial({
+      map: shadowMap,
+      color: 0x46160f,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    }),
   )
   mesh.rotation.x = -PI / 2
   mesh.position.set(x, y, z)

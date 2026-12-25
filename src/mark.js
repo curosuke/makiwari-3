@@ -1,10 +1,12 @@
-export async function title(canvas) {
+export async function title(canvas, real = false) {
   if (document.fonts)
     await Promise.allSettled([
       document.fonts.load('800 144px Round', '巻き割り'),
       document.fonts.load('400 160px Dela', '3'),
     ])
   const c = canvas.getContext('2d')
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  c.clearRect(0, 0, canvas.width, canvas.height)
   c.scale(2, 2)
   c.lineJoin = c.lineCap = 'round'
   c.textAlign = 'center'
@@ -12,7 +14,7 @@ export async function title(canvas) {
   const kana = new Path2D(
     'M-55 -48Q-54 -63 -37 -62Q-22 -61 -23 -47L-26 -5Q-26 14 -43 13Q-58 12 -58 -4Z M13 -51Q12 -68 30 -67Q47 -67 48 -50C53 19 39 42 -6 60Q-26 67 -33 51Q-38 38 -25 31C10 17 18 3 13 -51Z',
   )
-  const ink = '#4a200f'
+  const ink = real ? '#22160d' : '#4a200f'
   const characters = [
     ['巻', 215, 134, 165, -0.108, 1.04],
     ['き', 373, 116, 144, -0.063, 1.06],
@@ -35,8 +37,11 @@ export async function title(canvas) {
       }
       if (!stroke) {
         const grad = c.createLinearGradient(0, -size * 0.39, 0, size * 0.33)
-        const colors =
-          letter === '3'
+        const colors = real
+          ? letter === '3'
+            ? ['#fff2bf', '#e5c585', '#daac65', '#ab7743']
+            : ['#fffbed', '#fff1d2', '#f7e5c6', '#dfc7a2']
+          : letter === '3'
             ? ['#fff67a', '#ffcf1d', '#ff9d12', '#f46b09']
             : ['#fffef1', '#fffbe3', '#ffefb3', '#ffcc68']
         colors.forEach((v, i) => grad.addColorStop([0, 0.53, 0.55, 1][i], v))
@@ -63,14 +68,16 @@ export async function title(canvas) {
     c.fill()
     c.restore()
   }
-  ray(106, 122, 3.67, 56)
-  ray(98, 157, 3.19, 60)
-  ray(103, 188, 2.77, 39)
-  ray(962, 123, -0.56, 52)
-  ray(965, 157, -0.08, 56)
-  ray(966, 186, 0.44, 39)
-  for (let j = 16; j >= 0; j -= 4) layer(j, 34, ink)
-  for (let j = 10; j >= 0; j -= 2) layer(j, 13, '#a44a19')
+  if (!real) {
+    ray(106, 122, 3.67, 56)
+    ray(98, 157, 3.19, 60)
+    ray(103, 188, 2.77, 39)
+    ray(962, 123, -0.56, 52)
+    ray(965, 157, -0.08, 56)
+    ray(966, 186, 0.44, 39)
+  }
+  for (let j = real ? 8 : 16; j >= 0; j -= 4) layer(j, 34, ink)
+  for (let j = 10; j >= 0; j -= 2) layer(j, 13, real ? '#714322' : '#a44a19')
   layer(0, 11, ink)
 
   layer(-1, 0)
@@ -98,6 +105,7 @@ export async function title(canvas) {
     c.fill()
     c.restore()
   }
+  if (real) return
   leaf(149, 84, -1.29, 0.86)
   leaf(144, 79, -0.41, 0.65)
 }

@@ -166,7 +166,6 @@ h1 {
   #best {
     font-size: min(2.2vw, 17px);
   }
-
 }
 @media (max-aspect-ratio: 4/5) {
   h1 {
@@ -235,7 +234,9 @@ h1 {
     font-size: 1.6em;
     margin-bottom: 0.45em;
   }
-  #game { --control: 36px; }
+  #game {
+    --control: 36px;
+  }
   .round,
   #best {
     border-width: 2px;
@@ -262,16 +263,29 @@ h1 {
     top: max(19%, var(--bar-end));
     width: min(97vw, calc((50vh - 20vw - var(--bar-end) - 5px) * 3.8));
   }
-  #count { font-size: clamp(18px, calc((36vh - var(--bar-end) - 28px) / 1.85), 9vw); }
-  #game[data-mode='festival'] #party { top: max(18%, var(--bar-end)); }
+  #count {
+    font-size: clamp(18px, calc((36vh - var(--bar-end) - 28px) / 1.85), 9vw);
+  }
+  #game[data-mode='festival'] #party {
+    top: max(18%, var(--bar-end));
+  }
 }
 @media (max-aspect-ratio: 4/5) and (min-aspect-ratio: 2/3) {
-  h1 { top: max(14%, var(--bar-end)); max-width: 90vw; }
+  h1 {
+    top: max(14%, var(--bar-end));
+    max-width: 90vw;
+  }
 }
-@media (max-width: 350px), (min-aspect-ratio: 4/5) and (max-width: 960px),
-       (min-aspect-ratio: 4/5) and (max-aspect-ratio: 8/5) {
-  #bestName { display: none; }
-  #best { padding: 0 0.6em; gap: 0.2em; }
+@media (max-width: 350px),
+  (min-aspect-ratio: 4/5) and (max-width: 960px),
+  (min-aspect-ratio: 4/5) and (max-aspect-ratio: 8/5) {
+  #bestName {
+    display: none;
+  }
+  #best {
+    padding: 0 0.6em;
+    gap: 0.2em;
+  }
 }
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) {
   h1 {
@@ -280,16 +294,31 @@ h1 {
   }
 }
 @media (min-aspect-ratio: 4/5) and (max-width: 720px) {
-  #best { font-size: clamp(11px, 2.25vh, 15px); }
+  #best {
+    font-size: clamp(11px, 2.25vh, 15px);
+  }
 }
 @media (min-aspect-ratio: 4/5) and (max-width: 582px) {
-  #game { --control: 32px; --bar-top: max(var(--safe-top), 1.7vh); }
-  .round { font-size: 19px; }
+  #game {
+    --control: 32px;
+    --bar-top: max(var(--safe-top), 1.7vh);
+  }
+  .round {
+    font-size: 19px;
+  }
 }
 @media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) and (max-width: 560px) {
-  #count { margin-top: var(--bar-end); font-size: min(5.1vh, 6vw); }
-  #game[data-mode='festival'] #party { top: var(--bar-end); font-size: 4.4vh; }
-  #meter { margin-top: 0.5vh; }
+  #count {
+    margin-top: var(--bar-end);
+    font-size: min(5.1vh, 6vw);
+  }
+  #game[data-mode='festival'] #party {
+    top: var(--bar-end);
+    font-size: 4.4vh;
+  }
+  #meter {
+    margin-top: 0.5vh;
+  }
 }
 @media (min-aspect-ratio: 13/10) {
   h1 {
@@ -299,10 +328,19 @@ h1 {
   }
 }
 @media (min-aspect-ratio: 13/10) and (max-aspect-ratio: 8/5) {
-  h1 { max-width: min(54vw, 86vh); top: max(3.2%, var(--safe-top)); }
+  h1 {
+    max-width: min(54vw, 86vh);
+    top: max(3.2%, var(--safe-top));
+  }
 }
 @media (min-aspect-ratio: 4/5) and (max-height: 350px) {
-  #entry { bottom: 2%; }
-  #entry .hint { font-size: 11px; }
-  #start { font-size: 4.4vh; }
+  #entry {
+    bottom: 2%;
+  }
+  #entry .hint {
+    font-size: 11px;
+  }
+  #start {
+    font-size: 4.4vh;
+  }
 }

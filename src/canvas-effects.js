@@ -1,4 +1,5 @@
 import { smooth } from './game.mjs'
+import { cotton } from './particles.js'
 import { rng } from './timber.js'
 
 const { cos, sin } = Math
@@ -18,6 +19,7 @@ export function canvasEffects() {
   const star = new Path2D('M0 -.5 Q.035 -.035 .5 0 Q.035 .035 0 .5 Q-.035 .035 -.5 0 Q-.035 -.035 0 -.5Z')
   const chip = new Path2D('M-.17 -.35L.14 -.52 .19 .31 -.12 .5Z')
   const ray = new Path2D('M-.04 -.1L0 -.5 .04 -.1Z')
+  let fibre
   const tuft = new Path2D()
   tuft.arc(0, 0, 1, 0, Math.PI * 2)
   const strip = new Path2D()
@@ -84,8 +86,9 @@ export function canvasEffects() {
       stamp(ctx, ray, i % 2 ? '#fff8c8' : '#ffe445', 0, 0, i * 0.571, 1, 0.46 + seeds[i][6] * 0.54)
     ctx.restore()
   }
-  function front(ctx, hit, tear, party, w, h, still) {
-    if (hit >= 0 && hit < 0.14 && !still) flash(ctx, hit, h)
+  function front(ctx, hit, tear, party, w, h, still, real, focus) {
+    const project = (_, y, z) => (real ? (focus - y) * 0.921 + z * 0.39 : (focus - y) * 0.971 + z * 0.239)
+    if (hit >= 0 && hit < 0.14 && !still && !real) flash(ctx, hit, h)
     if (hit >= 0 && hit < 0.31) {
       for (let i = 0; i < 28; i++) {
         const [a, b, c, d, e, f] = seeds[i]
@@ -97,6 +100,7 @@ export function canvasEffects() {
       }
     }
     if (tear >= 0 && tear < 1.2) {
+      if (real && !fibre) fibre = cotton().image
       for (let i = 0; i < 78; i++) {
         const [a, b, c, d, e] = seeds[Math.floor(i / 3)]
         const t = tear * (1.1 - 0.25 * b),
@@ -104,6 +108,11 @@ export function canvasEffects() {
         const s = (0.033 + 0.091 * e) * (j ? 0.68 : 1) * (1 - smooth((t - 0.57) / 0.44))
         const x = (a - 0.5) * 5.7 * t + 0.045 * j * sign(i)
         const y = Math.max(0.02, 1.53 + (b * 5.9 + 0.06) * t - 8 * t * t + 0.065 * j)
+        if (real) {
+          const z = 0.27 + c * t * 3.4 - 0.05 * j
+          ctx.drawImage(fibre, x - 0.85 * s, project(h, y, z) - s, s * 1.7, s * 2)
+          continue
+        }
         stamp(
           ctx,
           tuft,

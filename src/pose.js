@@ -1,7 +1,11 @@
 import { clamp, smooth } from './game.mjs'
 
 // どちらの描画でも同じ時刻に刃が当たり、同じ軌道で薪が運ばれる。
-export function pose(g, width, height, still) {
+export function frameHeight(w, h, real) {
+  if (!real) return Math.max(6.05, (7.07 * h) / w)
+  return Math.max(3.96, (3.78 * h) / w)
+}
+export function pose(g, width, height, still, real = false) {
   const p = g.phase,
     a = g.age,
     feeding = p === 'feed',
@@ -36,14 +40,24 @@ export function pose(g, width, height, still) {
         ? 0.8 * smooth(a / 270) * (1 - smooth((a - 2050) / 600))
         : 0
   const alarm = failed ? (p === 'result' ? 0.36 : smooth(a / 90) * (1 - 0.64 * smooth((a - 440) / 280))) : 0
-  const focus = 1.39 + 0.3 * smooth((height - 7.7) / 2.5)
+  const focus = real ? 1.07 + 0.19 * smooth((height - 4) / 2) : 1.39 + 0.3 * smooth((height - 7.7) / 2.5)
   const shake = (hit || tear >= 0) && !still ? 0.048 * Math.sin(a / 16) * Math.exp(-a / 74) : 0
+  const hold = p === 'title' ? 1 : p === 'ready' ? 1 - smooth(a / 500) : 0
+  const space = smooth((width - 3.8) / 1.7)
+  const axeX = real ? hold * space * 0.91 : 0
+  const axeDrop = real ? hold * (1 - space) * (1 - smooth((height - 4.9) / 1.5)) * 0.56 : 0
   const exit = flying ? smooth(a / 360) : 0
-  const position = [
-    0.92 * lift + 1.37 * exit,
-    0.82 + 0.16 * Math.sin(Math.PI * lift) + 0.96 * Math.sin(exit * Math.PI),
-    0.34 * lift - 1.6 * exit,
-  ]
+  const position = real
+    ? [
+        -1.15 * lift - 1.5 * exit,
+        0.82 + 0.32 * Math.sin(lift * Math.PI) + 0.8 * Math.sin(exit * Math.PI),
+        -0.4 * lift - 1.4 * exit,
+      ]
+    : [
+        0.92 * lift + 1.37 * exit,
+        0.82 + 0.16 * Math.sin(Math.PI * lift) + 0.96 * Math.sin(exit * Math.PI),
+        0.34 * lift - 1.6 * exit,
+      ]
   let size = feeding ? smooth(a / 78) : 1 - smooth((exit - 0.44) / 0.56)
   if (g.kind !== 'log' && g.kind !== 'fork')
     size *= 1 + 0.115 * smooth((height - 7.6) / 4) * (1 - smooth(Math.max(0, tear) * 2))
@@ -63,6 +77,8 @@ export function pose(g, width, height, still) {
     alarm,
     focus,
     shake,
+    axeX,
+    axeDrop,
     exit,
     position,
     size,
