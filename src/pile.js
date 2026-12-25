@@ -128,11 +128,12 @@ export function billet() {
 
 // 奥の8段から、手前の7・6・5段へ。36 + 28 + 21 + 15 = 100。
 // 下の2本が入った場所だけを次段の候補にする。
-export function slots(seed) {
+// 写実版は10段と9段の2列（55 + 45）。木口が揃いすぎないよう奥行きと傾きを散らす。
+export function slots(seed, real = false) {
   const r = rng(seed),
     result = []
-  for (let layer = 0; layer < 4; layer++) {
-    const n = 8 - layer,
+  for (let layer = 0; layer < (real ? 2 : 4); layer++) {
+    const n = (real ? 10 : 8) - layer,
       order = []
     for (let y = 0; y < n; y++)
       for (let j = 0; j < n - y; j++) {
@@ -142,15 +143,17 @@ export function slots(seed) {
     order.sort((a, b) => a.key - b.key)
     for (const { x, y } of order) {
       result.push({
-        x: x + 0.091 * (r() - 0.5),
-        y: y * 0.99,
+        x: x + (real ? 0.19 : 0.091) * (r() - 0.5),
+        y: y * (real ? 0.915 : 0.99),
         layer,
-        depth: 0.095 * (r() - 0.5),
-        yaw: 0.058 * (r() - 0.5),
-        roll: PI + (r() - 0.5) * 0.177,
-        radius: 0.954 + 0.09 * r(),
-        length: 0.946 + 0.08 * r(),
-        tint: new T.Color().setHSL(0.085 + r() * 0.05, 0.2 + r() * 0.17, 0.68 + r() * 0.294),
+        depth: (real ? 0.116 : 0.095) * (r() - 0.5),
+        yaw: (real ? 0.135 : 0.058) * (r() - 0.5),
+        roll: PI + (r() - 0.5) * (real ? 0.58 : 0.177),
+        radius: real ? 0.906 + 0.166 * r() : 0.954 + 0.09 * r(),
+        length: real ? 0.91 + 0.16 * r() : 0.946 + 0.08 * r(),
+        tint: real
+          ? new T.Color().setHSL(0.071 + r() * 0.032, 0.11 + 0.16 * r(), 0.58 + r() * 0.416)
+          : new T.Color().setHSL(0.085 + r() * 0.05, 0.2 + r() * 0.17, 0.68 + r() * 0.294),
       })
     }
   }
@@ -189,7 +192,7 @@ export default function createPile(world, pileMap) {
   wood.count = 0
   world.add(wood)
   const piles = [-1, 1].map((side) => {
-    const stack = slots(side < 0 ? 5293 : 278)
+    const stack = slots(side < 0 ? 5293 : 278, !!pileMap)
     const shade = shadow(0, 0.001, 0, 1, 1, 0.72)
     shade.visible = false
     world.add(shade)
@@ -223,15 +226,15 @@ export default function createPile(world, pileMap) {
     wood.count = 2 * Math.max(0, count - (arrival < 0 ? 1 : 0))
     const open = smooth((width - 8.25) / 1.7)
     const scale = pileMap ? 0.4 + 0.26 * smooth((width - 3.6) / 2) : 0.62 + 0.38 * open
-    const x = Math.min(3.93, width * 0.5 - 0.99 * scale) + slide * (width / 2 + 1.6)
+    const x = Math.min(3.93, width * 0.5 - (pileMap ? 1.14 : 0.99) * scale) + slide * (width / 2 + 1.6)
     const z = pileMap ? -0.16 : 1 + (1 - open) * (2.43 + clamp((height - 6.05) / 4) * 0.45)
     const shown = Math.max(0, count - 1 + Math.max(arrival, 0))
     const radius = Math.max(0.106, Math.min(0.19, 0.84 / (sqrt(shown * 2) + 1.66)))
-    const length = 0.41 + radius * 2.05
+    const length = (pileMap ? 0.27 : 0.41) + radius * 2.05
     for (const { side, stack, shade, start } of piles) {
       shade.visible = wood.count > 0
       if (!shade.visible) continue
-      const yaw = -side * 0.147
+      const yaw = -side * (pileMap ? 0.27 : 0.147)
       let edgeL = 0,
         edgeR = 0,
         depth = 0

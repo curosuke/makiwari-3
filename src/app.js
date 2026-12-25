@@ -33,8 +33,8 @@ let scene,
 const panel = $('sheet')
 const background = $('scenery').querySelector('img')
 const phone = $('scenery').querySelector('source')
-const lake = background.src,
-  lakeTall = phone.srcset
+const lake = background.dataset.src,
+  lakeTall = phone.dataset.srcset
 const requested = new URLSearchParams(location.search).get('skin')
 let real = (requested || load('skin')) === 'real'
 

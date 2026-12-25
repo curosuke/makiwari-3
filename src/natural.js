@@ -28,7 +28,9 @@ export function woodFinish(source) {
   }
   const billet = paint(512, 512, (c) => {
     c.drawImage(bark.image, 0, 0, 254, 512)
+    c.filter = 'brightness(1.38) saturate(0.78)'
     c.drawImage(cut.image, 256, 0, 256, 256)
+    c.filter = 'none'
     c.drawImage(grain.image, 256, 256, 256, 256)
   })
   return {

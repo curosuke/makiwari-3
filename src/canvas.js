@@ -22,7 +22,7 @@ export default async function createCanvas(canvas, real = false) {
   await atlas.decode()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = canvasEffects()
-  const sides = [-1, 1].map((d) => ({ d, stack: slots(d < 0 ? 5293 : 278) }))
+  const sides = [-1, 1].map((d) => ({ d, stack: slots(d < 0 ? 5293 : 278, real) }))
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
@@ -73,10 +73,10 @@ export default async function createCanvas(canvas, real = false) {
     if (!shown && flight < 0.253) return
     const open = smooth((w - 8.25) / 1.7)
     const scale = real ? 0.4 + 0.26 * smooth((w - 3.6) / 2) : 0.62 + 0.38 * open
-    const offset = Math.min(3.93, w / 2 - 0.99 * scale) + slide * (w / 2 + 1.6)
+    const offset = Math.min(3.93, w / 2 - (real ? 1.14 : 0.99) * scale) + slide * (w / 2 + 1.6)
     const z = real ? -0.16 : 1 + (1 - open) * (2.43 + clamp((h - 6.05) / 4) * 0.45)
     const radius = Math.max(0.106, Math.min(0.19, 0.84 / (Math.sqrt(shown * 2) + 1.66)))
-    const length = 0.41 + radius * 2.05
+    const length = (real ? 0.27 : 0.41) + radius * 2.05
     for (const { d, stack } of sides) {
       const span = Math.min(1.04, radius * (1 + Math.sqrt(shown * 1.8))) * scale
       shadow(
@@ -116,7 +116,7 @@ export default async function createCanvas(canvas, real = false) {
           0,
           0.066 * size * v,
           mix(1.75, size * item.radius, v),
-          mix(1.51, (size + (scale * length) / 0.7) * 0.5, v),
+          mix(1.51, (size + (scale * length * (real ? item.length : 1)) / 0.7) * 0.5, v),
         )
         c.restore()
       }
