@@ -29,14 +29,49 @@
 </header>
 <section id="home">
 <h1 aria-label="巻き割り3"><canvas id="logo" width="2100" height="544"></canvas></h1>
-<div id="entry"><div id="actions"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button>
-<button id="skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 5 1 10l4 2 1-2v11h12V10l1 2 4-2-2-5-5-2c-1 4-7 4-8 0Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>スキン</button></div>
-<p class="hint">薪はタップで割る　ぬいぐるみは見送る</p></div>
+<div id="entry">
+  <div id="actions"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button></div>
+  <div id="trail">
+    <button id="chooseRule" aria-haspopup="dialog" title="モードを選ぶ"><svg viewBox="0 0 28 28"><path d="M4 10Q6 5 10 7L14 8 18 7Q23 5 24 11L26 19Q26 25 21 22L17 18H11L7 22Q1 25 2 19Z"/><path d="M6 13H12M9 10V16M18 14H18.5M21 11H21.5"/></svg><span id="ruleText">巻き割り3</span><i></i></button>
+    <button id="village" aria-haspopup="dialog"><svg viewBox="0 0 28 28"><path d="M5 13V24H23V13M2 14 14 4 26 14M18 7V4H22V10M11 24V16H17V24"/></svg>村と斧</button>
+    <button id="skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 3 3 5 1 10l4 2 1-2v11h12V10l1 2 4-2-2-5-5-2c-1 4-7 4-8 0Z"/></svg>スキン</button>
+    <button id="leaders" aria-haspopup="dialog"><svg viewBox="0 0 28 28"><path d="M8 4H20Q20 17 14 17T8 4ZM8 7H3Q3 14 10 14M20 7H25Q25 14 18 14M14 17V22M9 24H19"/></svg>全国順位</button>
+  </div>
+</div>
 </section>
+<dialog id="rulePicker" class="paperBox" aria-labelledby="rulesHead">
+  <h2 id="rulesHead">モードを選ぶ</h2>
+  <div id="rulesList">
+    <button data-rule="three"><span></span><strong>巻き割り3</strong><small>からくり薪、連打、キツネのいたずら。季節を巡る本番！</small></button>
+    <button data-rule="daily"><span></span><strong>今日の100本</strong><small>全員同じ順番。日本時間の午前0時に更新。</small></button>
+    <button data-rule="zen"><span></span><strong>無心モード</strong><small>時間制限なし。薪だけを自分のペースで割る。</small></button>
+    <button data-rule="classic"><span></span><strong>クラシック</strong><small>いつものルール。木彫りは割り、ぬいぐるみは待つ。</small></button>
+  </div>
+  <button id="ruleClose" class="closePaper">閉じる</button>
+</dialog>
+<dialog id="lodge" class="paperBox" aria-labelledby="villageHead">
+  <div class="lodgeHead"><h2 id="villageHead"></h2><span id="stock"></span></div>
+  <div class="atlas"><canvas id="vista" width="1000" height="500" aria-label="村の風景"></canvas><span id="nextBuild"></span><div id="growth"><i></i></div></div>
+  <div class="warm">
+    <svg viewBox="0 0 64 70" id="stove" aria-hidden="true">
+      <path fill="#604636" stroke="#40271c" stroke-width="4" d="M26 2H39V19H26ZM9 51H18V67H9ZM46 51H55V67H46Z"/>
+      <rect x="4" y="15" width="56" height="44" rx="7" fill="#56443b" stroke="#3d281b" stroke-width="4"/>
+      <rect x="11" y="21" width="42" height="29" rx="5" fill="#341a12" stroke="#b88757" stroke-width="2"/>
+      <g id="flame"><path d="M16 45Q12 36 22 28Q20 36 26 36L33 21Q42 29 37 37L45 29Q52 38 47 46Z" fill="#ff791d"/><path fill="#ffe978" d="M23 46L31 33L34 41L39 38L42 46Z"/></g>
+      <path stroke="#be774b" stroke-width="4" d="M16 43L45 47M19 47L47 42"/>
+    </svg>
+    <div><label for="auto"><input id="auto" type="checkbox"> 自動でくべる</label><div id="heat"><i></i></div><small id="woodStock"></small></div>
+    <button id="burn">薪をくべる</button>
+  </div>
+  <div class="lodgeHead"><h3>斧コレクション</h3><span id="goldCount"></span></div>
+  <div id="rack"></div>
+  <output id="toolHint"></output>
+  <button id="lodgeClose" class="closePaper">閉じる</button>
+</dialog>
 <div id="hud">
 <div id="count"><b id="score">0</b>本</div>
-<div id="meter"><div id="meterFill"></div></div>
-<div id="call"></div><div id="party"><small>おめでとう！</small><strong id="number"></strong> 本達成</div>
+<div id="meter"><div id="meterFill"></div><i id="strikeZone"></i></div>
+<div id="call"></div><div id="extra" hidden></div><div id="finale" hidden><small>千本の旅を終えて</small><strong>伝説の木こり</strong><span>村にあかりが灯りました</span><em>伝説の斧を獲得！</em></div><div id="party"><small id="festivalText">おめでとう！</small><strong id="number"></strong> 本達成</div>
 <p id="tip" class="hint">タップ または スペースキー</p>
 </div>
 <dialog id="skins" aria-labelledby="skinTitle">
@@ -49,11 +84,11 @@
 </dialog>
 <dialog id="sheet" aria-labelledby="heading">
 <h2 id="heading"></h2>
-<div id="guide"><div id="samples"><div><img id="yes" alt="木彫りのクマ"><b>木彫りも割る</b></div><div><img id="no" alt="ぬいぐるみのクマ"><b>ぬいぐるみは待つ</b></div></div><p>薪が来たら画面をタップ！<br>スペースキーでも割れます。</p><p>木目があれば、動物の形でも薪。<br>ぬいぐるみは何個続いても見送ろう。</p></div>
-<div id="results"><div id="reason"></div><strong id="total"></strong> 本 <p id="details"></p></div>
+<div id="guide"><div id="samples"><div><img id="yes" alt="木彫りのクマ"><b>木彫りも割る</b></div><div><img id="no" alt="ぬいぐるみのクマ"><b>ぬいぐるみは待つ</b></div></div><p>薪が来たら画面をタップ！<br>スペースキーでも割れます。</p><p>木目があれば、動物の形でも薪。<br>ぬいぐるみは何個続いても見送ろう。</p><div id="specialGuide"></div></div>
+<div id="results"><div id="reason"></div><strong id="total"></strong> 本 <p id="details"></p><div id="prizes"></div></div>
 <button id="ok" class="primary"></button>
 <button id="shareOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 13-8M5 12l13 8" stroke="currentColor" stroke-width="2.6"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4" r="4"/><circle cx="18" cy="20" r="4"/></svg>記録をシェア</button>
-<button id="back">タイトルへ</button>
+<button id="postRank" hidden>全国順位</button><button id="finishZen" hidden>ここで終了</button><button id="back">タイトルへ</button>
 </dialog>
 <dialog id="shareSheet" aria-labelledby="shareTitle">
 <h2 id="shareTitle">記録をシェア</h2>

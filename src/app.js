@@ -1,4 +1,7 @@
-import { Run, clamp } from './game.mjs'
+import { clamp } from './game.mjs'
+import { ForestRun, labels, progress, dayKey, bestKey, harvest, band } from './forest.mjs'
+import { createLandscape } from './landscape.js'
+import { wireLodge, announce } from './lodge.js'
 import { setupShare } from './share.js'
 import { title } from './mark.js'
 import soundBank from './audio.js'
@@ -21,7 +24,27 @@ const save = (key, value) => {
     localStorage.setItem('maki3.' + key, value)
   } catch {}
 }
-let best = Math.max(0, parseInt(load('best'), 10) || 0),
+const land = createLandscape($('game'))
+const home = progress(load('village'))
+const persist = ()=>save('village',JSON.stringify(home))
+const validRule = r=>Object.hasOwn(labels,r)
+const chosen = new URLSearchParams(location.search).get('mode')
+const first = validRule(chosen)?chosen:validRule(load('rule'))?load('rule'):'three'
+function ruleBest(day=dayKey()) {
+  best=Math.max(0,parseInt(load(bestKey(g.rule,day)),10)||0)
+}
+function choose(rule){
+  g.rule=rule
+  save('rule',rule)
+  if(chosen){
+    const url=new URL(location.href)
+    url.searchParams.delete('mode')
+    try{ history.replaceState(null,'',url) }catch{}
+  }
+  ruleBest()
+  refresh()
+}
+let best=0,
   silent = load('silent') === 'true',
   previous = 0
 let scene,
@@ -92,45 +115,73 @@ function soundLabel() {
 }
 function refresh() {
   $('game').dataset.mode = g.phase
+  $('game').dataset.rule = g.rule
+  $('ruleText').textContent=labels[g.rule]
+  const text=announce(g)
+  $('extra').textContent=text
+  $('extra').hidden=!text
+  $('extra').classList.toggle('critical',g.perfect&&g.phase==='hit')
+  $('finale').hidden=g.phase!=='ending'
+  $('strikeZone').hidden=!['three','daily'].includes(g.rule)||g.phase!=='judge'
+  $('strikeZone').style.left=(1-band[1])*100+'%'
+  $('strikeZone').style.width=(band[1]-band[0])*100+'%'
   $('record').textContent = best
   $('score').textContent = g.score
   if (g.phase === 'festival') $('number').textContent = g.score
   $('call').textContent =
     { ready: 'よーい！', miss: g.miss === 'late' ? '時間切れ！' : 'おっと！', fly: 'セーフ！' }[g.phase] || ''
-  $('tip').hidden = g.score > 2 || !['feed', 'judge', 'swing', 'hit'].includes(g.phase)
-  $('meter').style.visibility = ['miss', 'result', 'festival'].includes(g.phase) ? 'hidden' : 'visible'
+  $('tip').hidden = g.rule!=='classic' || g.score > 2 || !['feed', 'judge', 'swing', 'hit'].includes(g.phase)
+  $('meter').style.visibility = (g.rule==='zen'||['miss','result','festival','ending','dent'].includes(g.phase)) ? 'hidden' : 'visible'
 }
 function transition(p, state) {
+  if(p==='hit' && g.rule!=='classic'){
+    g.honors.push(...harvest(home,g))
+    persist()
+  }
   if (p === 'hit' && state.score > best) {
     best = state.score
-    save('best', best)
+    save(bestKey(g.rule,g.day), best)
   }
-  if (!silent) bank.play(p)
+  if (p==='result' && g.rule==='daily' && g.score===best && best){
+    const key=bestKey(g.rule,g.day)+'.ms'
+    if(best>previous||!load(key)||g.ms<Number(load(key))) save(key,g.ms)
+  }
+  if(!silent && (g.rule!=='zen'||['judge','swing','hit'].includes(p)))bank.play(p==='hit' && g.perfect?'critical':p)
   if (p === 'result') menu('result')
   refresh()
 }
 function menu(kind) {
   mode = kind
   g.paused = true
+  panel.dataset.sheet=kind
   $('heading').textContent = {
     help: 'あそび方',
     pause: 'ひと休み',
-    result: g.score > previous ? '新記録！' : '今回の記録',
+    result: g.complete?(g.rule==='daily'?'100本完走！':'おつかれさま！'): g.score > previous ? '新記録！' : '今回の記録',
   }[kind]
+  $('postRank').hidden=kind!=='result'||g.rule==='zen'||g.score===0
+  $('finishZen').hidden=kind!=='pause'||g.rule!=='zen'
+  $('specialGuide').hidden=g.rule==='classic'
+  $('specialGuide').textContent=g.rule==='zen'?'無心モードは薪だけ。時間制限はありません。右上の一時停止から終了できます。':
+  '縫い目とキツネは見送ります。緑のフードでも顔が木なら薪です。錠前や模様のついた薪は、中身を見てから次の一打を。赤い輪の巨大薪は3打、御神木は5打。残り時間の白い線が金の帯に入ると会心です。'
+  $('guide').classList.toggle('calm',g.rule==='zen')
   $('results').hidden = kind !== 'result'
   $('shareOpen').hidden = kind !== 'result'
   $('guide').hidden = kind !== 'help'
   $('back').hidden = kind === 'help'
   $('ok').textContent = { help: 'わかった', pause: 'つづける', result: 'もう一度' }[kind]
   if (kind === 'result') {
-    $('reason').textContent =
+    $('reason').textContent = g.complete?labels[g.rule]:g.kind==='fox'?'キツネは見送ろう！':
       g.miss === 'plush'
         ? 'ぬいぐるみを割っちゃった！'
         : g.kind.startsWith('wood')
           ? '木彫りも薪！ 次は割ろう。'
           : '時間切れ！'
     $('total').textContent = g.score
-    $('details').textContent = '見送り ' + g.saved + ' 回　／　ベスト ' + best + ' 本'
+    $('details').textContent = (g.rule==='zen'?'':('見送り ' + g.saved + ' 回　／　'))+'ベスト ' + best + ' 本'
+    $('prizes').hidden=g.rule==='classic'
+    const daily = g.rule==='daily'?g.day+'　反応合計 '+(g.ms/1000).toFixed(3)+'秒'+(best===g.score&&best?'（最速 '+(Number(load(bestKey(g.rule,g.day)+'.ms'))/1000).toFixed(3)+'秒）':'')+'\n':''
+    $('prizes').textContent=daily+(g.rule==='zen'?'':'会心 '+g.critical+'回　')+'村の累計 '+home.total.toLocaleString('ja-JP')+'本'+(g.honors.length?'\n'+g.honors.join('　'):'')
   }
   panel.showModal()
 }
@@ -140,6 +191,7 @@ function dismiss(home = false) {
   last = performance.now()
   if (home) {
     g.reset()
+    ruleBest()
     refresh()
   } else if (mode === 'result') start()
   mode = ''
@@ -147,6 +199,7 @@ function dismiss(home = false) {
 }
 function start() {
   if (!silent) bank.enable()
+  ruleBest()
   previous = best
   last = performance.now()
   g.start()
@@ -159,7 +212,7 @@ function tick(now) {
   if (!g.paused) {
     t += Math.min(100, elapsed) / 1000
     const maxStep =
-      g.phase === 'judge' || g.phase === 'ready' || g.phase === 'miss' || g.phase === 'festival'
+      g.phase === 'judge' || g.phase === 'ready' || g.phase === 'miss' || g.phase === 'festival' || g.phase==='ending'
         ? 160
         : g.phase === 'swing' || g.phase === 'oops'
           ? 55
@@ -170,11 +223,12 @@ function tick(now) {
 function draw() {
   if (g.phase !== 'title') {
     const fraction =
-      g.phase === 'judge' ? clamp(1 - g.age / g.limit) : g.phase === 'feed' ? clamp(g.age / 180) : 0
+      g.phase === 'judge' ? clamp(1 - g.age / g.limit) : g.phase === 'feed' ? clamp((g.age-(g.feint?190:0)) / 180) : 0
     $('meterFill').style.transform = 'scaleX(' + fraction + ')'
     $('meterFill').style.background = g.phase === 'judge' && fraction < 0.28 ? '#ff6336' : '#aee354'
   }
   try {
+    land.draw(g,t,real,home)
     scene.draw(g, t)
   } catch (err) {
     if ($('game').dataset.renderer === 'webgl') recover(err)
@@ -197,7 +251,14 @@ function bind(id, action) {
   }
 }
 function wire() {
-  setupShare($, () => ({ game: g, scene, best, draw }))
+  wireLodge($,g,home,land,()=>real,choose,persist)
+  setupShare($, () => ({ game: g, scene, best, draw, background:c=>land.print(c,g,real,home) }))
+  bind('finishZen',()=>{
+    panel.close()
+    g.paused=false
+    mode=''
+    g.finish()
+  })
   bind('start', start)
   bind('skin', () => {
     if (!ready || g.phase !== 'title') return
@@ -262,7 +323,7 @@ function wire() {
   }
   $('game').oncontextmenu = (e) => e.preventDefault()
   addEventListener('keydown', (e) => {
-    if (!ready || $('skins').open || $('shareSheet').open || e.altKey || e.ctrlKey || e.metaKey) return
+    if (!ready || document.querySelector('dialog[open]:not(#sheet)') || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'Space' || e.code === 'Enter') {
       if (e.repeat) {
         e.preventDefault()
@@ -286,6 +347,7 @@ function wire() {
   })
   addEventListener('resize', () => {
     if (ready) {
+      land.resize()
       scene.resize()
       draw()
     }
@@ -357,7 +419,11 @@ function fail(err) {
   loader.append(retry)
 }
 async function init() {
-  g = new Run(Math.random, transition)
+  g = new ForestRun(Math.random, transition)
+  g.rule=first
+  g.axe=home.axe
+  ruleBest()
+  land.resize()
   soundLabel()
   refresh()
   await Promise.all([showSkin(), document.fonts?.ready?.catch(() => {})])
@@ -367,7 +433,7 @@ async function init() {
   let manual = false
   if (PREVIEW)
     window.qa = {
-      g,
+      g,home,choose,
       freeze() {
         manual = true
         draw()

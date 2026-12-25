@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { armory } from './novel-tools.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const V = (x, y, z) => new T.Vector3(x, y, z)
@@ -605,6 +606,7 @@ export default function createWoodsman() {
   bladePart(3, 4, 0xe1f6ff)
   ball(headOfAxe, gold, -0.041, 0, 0.131, 0.063, 0.063, 0.014, 14)
   bake(grip)
+  const choose = armory(axes, grip, false)
 
   const dir = V(),
     shoulder = V(),
@@ -614,7 +616,8 @@ export default function createWoodsman() {
     normal = V(),
     frame = new T.Matrix4()
   const shaftAxis = V()
-  function update(t, swing = 0, joy = 0, surprise = 0) {
+  function update(t, swing = 0, joy = 0, surprise = 0, tool = 'basic') {
+    choose(tool)
     const s = swing,
       wind = sin(s * PI)
     const rest = 1 - s,
@@ -650,7 +653,7 @@ export default function createWoodsman() {
     const reach = sin(0.28) * 0.539 + cos(0.28) * shaftLength
     axes.position.x -= reach * cos(0.443) * s
     axes.position.z += reach * sin(0.443) * s
-    axes.position.y += (cos(0.28) * 0.539 - sin(0.28) * shaftLength) * s
+    axes.position.y += (cos(0.28) * (tool === 'katana' ? 0.07 : 0.539) - sin(0.28) * shaftLength) * s
     hands[1].position.y = 0.513 - 0.164 * s
     for (let i = 0; i < 2; i++) {
       const sign = i * 2 - 1,

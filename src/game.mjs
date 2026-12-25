@@ -1,6 +1,6 @@
 export const clamp = (v) => Math.max(0, Math.min(1, v))
 export const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v))
-export const isWood = (kind) => kind === 'log' || kind === 'fork' || kind === 'woodBird' || kind === 'woodBear'
+export const isWood = (kind) => kind === 'log' || kind === 'fork' || kind === 'woodBird' || kind === 'woodBear' || ['crate','nested','giant','sacred','costume','gold'].includes(kind)
 export function windowFor(n) {
   if (n === 0) return 1900
   if (n < 5) return 1220 - (n - 1) * 65

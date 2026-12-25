@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { armory } from './novel-tools.js'
 import { smooth } from './game.mjs'
 import { rng } from './timber.js'
 
@@ -301,6 +302,10 @@ export default function createAxe() {
   const wedge = new T.Mesh(new T.BoxGeometry(0.022, 0.164, 0.016), polish)
   wedge.position.set(0, 0.569, -0.209)
   root.add(wedge)
+  const original = new T.Group()
+  original.add(...root.children)
+  root.add(original)
+  const choose = armory(root, original, true)
   root.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true
   })
@@ -308,7 +313,8 @@ export default function createAxe() {
     y = vec(),
     z = vec(),
     basis = new T.Matrix4()
-  function update(t, s) {
+  function update(t, s, joy, alarm, tool) {
+    choose(tool)
     const a = Math.min(1, s / 0.51),
       v = smooth(a),
       b = Math.max(0, (s - 0.51) / 0.49)

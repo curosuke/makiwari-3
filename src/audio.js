@@ -83,11 +83,20 @@ export default function soundBank(engine) {
       case 'oops':
         sample(5, at, pitch * 1.11, 0.82)
         break
+      case 'dent':
+        sample(3 + placement, at, pitch*0.75, 0.96)
+        sample(6, at+0.018, pitch*0.93, 0.76)
+        break
+      case 'critical':
       case 'hit':
         // 連続で同じ打撃を使わず、斧が当たるフレームから再生。
         lastHit =
           lastHit < 0 ? Math.floor(Math.random() * 3) : (lastHit + 1 + Math.floor(Math.random() * 2)) % 3
-        sample(lastHit, at, pitch, 1)
+        sample(lastHit, at, id==='critical'?pitch*0.88:pitch, 1)
+        if (id==='critical'){
+          sample(6, at+0.082, pitch*0.73, 0.61)
+          sample(4, at+0.33, pitch*0.84, 0.63)
+        }
         break
       case 'judge':
         placement = 1 - placement

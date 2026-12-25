@@ -17,8 +17,21 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm test
       - run: google-chrome --version
-      - run: npm run build
+      - name: 軽量用の立体モデルを描画
+        run: npm run bake
+      - name: 軽量用の画像を保存
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas
+          path: |
+            assets/*poses.webp
+            assets/*poses.json
+          retention-days: 2
+      - run: npm run pages && npm run preview
       - run: node skin.test.mjs
+      - run: node skin.test.mjs --gl
+      - run: node mobile.test.mjs && node compat.test.mjs
+      - run: node browser.test.mjs --release
+
 

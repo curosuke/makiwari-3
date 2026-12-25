@@ -22,6 +22,12 @@ export default async function createCanvas(canvas, real = false) {
   await atlas.decode()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const effects = canvasEffects()
+  let tool
+  const art = (kind) => {
+    if (frames[kind]) return kind
+    // 旧版をキャッシュした端末でも再読み込みまで誤った判定にならない代替。
+    return { fake:'bear', fox:'blue', costume:'woodBear', giant:'fork', sacred:'fork' }[kind] || 'log'
+  }
   const sides = [-1, 1].map((d) => ({ d, stack: slots(d < 0 ? 5293 : 278, real) }))
 
   function resize() {
@@ -132,6 +138,9 @@ export default async function createCanvas(canvas, real = false) {
     const {
       p,
       a,
+      kind,
+      foxJump,
+      peek,
       hit,
       tear,
       party,
@@ -150,6 +159,11 @@ export default async function createCanvas(canvas, real = false) {
       angle,
       pile,
     } = pose(g, width, height, still, real)
+    const target = art(kind)
+    const away = foxJump && p !== 'ready' && party < 0
+    tool = g.axe
+    const equipped = frames['axe-' + tool + '0'] ? tool : ''
+    const stroke = equipped ? 'axe-' + equipped + Math.round(s*12) : 'axe' + Math.round(s*(real ? 20 : 15))
     c.save()
     c.imageSmoothingQuality = 'medium'
     c.translate(W / 2, H / 2)
@@ -160,24 +174,27 @@ export default async function createCanvas(canvas, real = false) {
     c.translate(0, focus * up)
     if (!real) {
       shadow(c, -1.8, 0, 1.35, 0.22, 0.55)
-      shadow(c, 1.97, -0.04, 1.29, 0.2, 0.59)
-      shadow(c, 2.65, -0.11, 1.02, 0.16, 0.4)
+      if (!away) {
+        shadow(c, 1.97, -0.04, 1.29, 0.2, 0.59)
+        shadow(c, 2.65, -0.11, 1.02, 0.16, 0.4)
+      }
       for (const d of [-1, 1]) {
         shadow(c, -1.85 + d * 0.315, 0.02, 0.53, 0.137, 0.83)
-        shadow(c, 1.87 + d * 0.236, -0.02, 0.34, 0.096, 0.8)
+        if (!away) shadow(c, 1.87 + d * 0.236, -0.02, 0.34, 0.096, 0.8)
       }
     }
     shadow(c, 0, 0.015, 1.39, real ? 0.5 : 0.3, 0.8)
+    const suffix = equipped ? '-' + equipped : ''
     const man =
       s > 0.03
-        ? 'axe' + Math.round(s * 15)
+        ? stroke
         : alarm > 0.2
-          ? 'alarm'
+          ? 'alarm' + suffix
           : joy > 0.54
-            ? 'cheer'
+            ? 'cheer' + suffix
             : !still && Math.abs((t % 3.41) - 1.07) < 0.058
-              ? 'blink'
-              : 'axe0'
+              ? 'blink' + suffix
+              : stroke
     const fox =
       reach > 0.045
         ? 'reach' + Math.round(reach * 10)
@@ -188,7 +205,7 @@ export default async function createCanvas(canvas, real = false) {
             : !still && Math.abs((t % 4.05) - 3.67) < 0.055
               ? 'wink'
               : 'reach0'
-    if (!real) sprite(c, fox)
+    if (!real && !away) sprite(c, fox)
     sprite(c, 'base')
     if (p !== 'ready' && party < 0 && !hit && tear < 0 && size > 0) {
       shadow(c, 0, -0.828 * up, 0.63, 0.146, (1 - lift) * 0.56 * (1 - clamp(exit * 4)))
@@ -196,23 +213,31 @@ export default async function createCanvas(canvas, real = false) {
       c.translate(position[0], -position[1] * up + depth * position[2])
       c.rotate(-angle)
       c.scale(size, size)
-      sprite(c, g.kind)
+      const damage = (kind === 'giant' || kind === 'sacred') && frames[kind + g.remaining]
+      sprite(c, damage ? kind + g.remaining : foxJump && alarm > 0.15 && frames.foxAlarm ? 'foxAlarm' : target)
       c.restore()
     }
     if (!real) sprite(c, man)
+    if (peek) {
+      c.save()
+      c.translate(0, -0.82 * up)
+      c.scale(peek.size, peek.size)
+      sprite(c, art(peek.kind))
+      c.restore()
+    }
     if (hit || tear >= 0) {
       c.save()
       c.translate(0, -0.82 * up)
       c.scale(size, size)
-      split(c, g.kind, hit, hit ? a / 1000 : tear)
+      split(c, target, hit, hit ? a / 1000 : tear)
       c.restore()
     }
-    stackLogs(c, g.kind, size, ...pile)
+    stackLogs(c, target, size, ...pile)
     if (real) {
       c.save()
       c.translate(axeX, axeDrop * up)
       if (!still && s === 0) c.translate(0, -0.009 * Math.sin(t * 2.45))
-      sprite(c, 'axe' + Math.round(s * 20))
+      sprite(c, stroke)
       c.restore()
     }
     c.restore()
@@ -225,7 +250,7 @@ export default async function createCanvas(canvas, real = false) {
     const c = photo.getContext('2d')
     c.translate(160, 160)
     c.scale(254, 254)
-    sprite(c, kind, 0, 0)
+    sprite(c, art(kind), 0, 0)
     return photo.toDataURL()
   }
   resize()
@@ -235,7 +260,7 @@ export default async function createCanvas(canvas, real = false) {
       compose(context, g, t)
     },
     printScene(c, score) {
-      compose(c, { phase: 'title', kind: 'log', age: 0, score, times: [] }, 1.82)
+      compose(c, { phase: 'title', kind: 'log', age: 0, score, times: [], axe:tool }, 1.82)
     },
     resize,
     portrait,

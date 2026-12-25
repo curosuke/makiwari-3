@@ -1,3 +1,4 @@
+import {labels} from './forest.mjs'
 export function gameURL(location) {
   if (!/^https?:$/.test(location.protocol)) return ''
   const host = location.hostname.toLowerCase()
@@ -49,9 +50,11 @@ export function setupShare($, get) {
     busy = true
     attachment = null
     reset()
-    const { game, best, scene, draw } = get()
+    const { game, best, scene, draw,background } = get()
     url = gameURL(location)
-    body = postText(game.score, game.saved, best)
+    if(url&&game.rule==='daily')url+='?mode=daily'
+    const detail=game.rule==='daily'? game.day+' 今日の100本　反応合計 '+(game.ms/1000).toFixed(3)+'秒':labels[game.rule]
+    body = game.rule==='classic'?postText(game.score, game.saved, best):'『巻き割り3』'+detail+'\n薪を'+game.score+'本割った！　ベスト '+best+'本'+(game.rule==='zen'?'':'\n見送り '+game.saved+'回　会心 '+game.critical+'回')+'\n#巻き割り3'+(game.rule==='daily'?' #今日の100本':'')
     const links = postLinks(body, url)
     combined = links.text
     $('postX').href = links.x
@@ -70,6 +73,7 @@ export function setupShare($, get) {
       image.src = $('scenery').querySelector('img').src
       await image.decode()
       c.drawImage(image, 0, 0, 1440, 810)
+      background(c)
       try {
         scene.printScene(c, game.score)
       } finally {
@@ -98,7 +102,7 @@ export function setupShare($, get) {
       c.font = '900 68px Round'
       c.fillText(game.score + ' 本', 720, 681, 572)
       c.font = '900 29px Round'
-      c.fillText('見送り ' + game.saved + ' 回　　ベスト ' + best + ' 本', 720, 746, 550)
+      c.fillText(game.rule==='daily'?detail:labels[game.rule]+'　'+(game.rule==='zen'?'':'見送り '+game.saved+'回　')+'ベスト '+best+'本', 720, 746, 550)
       const file = await new Promise((resolve) => card.toBlob(resolve, 'image/png'))
       if (!file) throw Error('PNG')
       attachment = new File([file], 'maki3-' + game.score + '.png', { type: file.type })

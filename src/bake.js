@@ -96,6 +96,22 @@ export async function bake(real = false) {
       foxFrame('reach' + i)
     }
   }
+  // 別の刃のコマも同じ骨格で撮る。静止時のディテールを残し、移動中の画素数を抑える。
+  select(man.root)
+  for (const tool of ['gold', 'stone', 'katana', 'legend']) {
+    for (let i=0; i<=12; i++) {
+      man.update(real ? 0 : 1.7, i/12, 0, 0, tool)
+      const name = 'axe-' + tool + i
+      if (real) snap(name,i ? 91 : 202, 1.63, -0.43, 6.1, 8.24)
+      else snap(name,i ? 93 : 148,-1,1.39,4.7,4.3)
+    }
+    if (!real) {
+      for(const [mood,time,joy,alarm] of [['alarm',1.7,0,1],['cheer',1.7,0.85,0],['blink',1.07,0,0]]){
+        man.update(time, 0, joy, alarm, tool)
+        snap(mood+'-'+tool, 108, -1, 1.39, 4.7, 4.3)
+      }
+    }
+  }
   const pile = new T.Mesh(
     billet(),
     new T.MeshLambertMaterial({ map: finish?.pileMap || texture(), vertexColors: true }),
@@ -110,7 +126,17 @@ export async function bake(real = false) {
   for (const [kind, item] of Object.entries(stock)) {
     select(item)
     item.userData.animate(-1)
-    snap(kind, real ? 343 : 258, 0, 0.51, 1.7, 1.6)
+    snap(kind, real ? 343 : 258, 0, 0.51, 2.55, 2.3)
+    if(kind==='fox') {
+      item.userData.animate(-1, 0, 1.35, 1)
+      snap('foxAlarm',246,0,0.51,2.55,2.3)
+      continue
+    }
+    const hits = kind==='giant' ? 3 : kind==='sacred' ? 5 : 0
+    for(let life=1; life<hits; life++){
+      item.userData.animate(-1,life)
+      snap(kind+life,real ? 245 : 198,0,0.51,2.55,2.3)
+    }
     // 左右の割れ片を別々に記録。再生時に移動量をフレーム間補間できる。
     const wood = isWood(kind)
     const count = wood ? 10 : 16
@@ -118,32 +144,57 @@ export async function bake(real = false) {
       item.userData.animate(((wood ? 0.252 : 0.75) * i) / count)
       for (let j = 0; j < 2; j++) {
         item.children.forEach((ob, k) => (ob.visible = j === k))
-        snap(kind + '_' + j + '_' + i, real ? 147 : 118, (j ? 1 : -1) * (wood ? 1.6 : 0.84), 0.05, 5.2, 4.6)
+        snap(kind + '_' + j + '_' + i, real ? 139 : 113, (j ? 1 : -1) * (wood ? 1.6 : 0.84), 0.05, 5.2, 4.6)
       }
     }
   }
   const sheet = surface(),
     rects = {}
-  sheet.width = real ? 4050 : 3712
-  let x = 2,
-    y = 2,
-    bottom = 0
-  frames.sort((p, q) => q.d - p.d)
-  for (const f of frames) {
-    if (x + f.a + 2 > sheet.width) {
-      x = 2
-      y = bottom + 4
+  // 1枚あたり約64MiB以内。iOSの小さな画像バッファでもコマを分けずに使えるようにする。
+  const edge=4040
+  sheet.width = edge
+  function pack(scale) {
+    const rows=[]
+    let bottom=0
+    for (const f of frames) {
+      const fixed = /^(base|axe0|axe-.+0|reach0|[a-zA-Z]+)$/.test(f.name)
+      f.zoom = fixed ? Math.max(scale,0.9) : scale
+      f.w = Math.ceil(f.a*f.zoom)
+      f.h = Math.ceil(f.d*f.zoom)
     }
-    rects[f.name] = [x, y, f.a, f.d, f.x, f.y, f.unit]
-    x += f.a + 4
-    bottom = Math.max(bottom, y + f.d)
+    frames.sort((p,q)=>q.h-p.h || q.w-p.w)
+    for(const f of frames){
+      let row=rows.find(r=>r.x+f.w+2<=edge)
+      if(!row){
+        row = {x:2,y:bottom+2}
+        rows.push(row)
+        bottom += f.h+4
+      }
+      rects[f.name]=[row.x,row.y,f.w,f.h,f.x,f.y,f.unit*f.zoom]
+      row.x += f.w+4
+    }
+    return bottom
   }
-  sheet.height = bottom + 2
+  let zoom=1, used=pack(zoom)
+  while(used>edge && zoom>0.25) {
+    zoom *= 0.97 * Math.sqrt(edge/used)
+    used=pack(zoom)
+  }
+  if(used>edge) throw Error('コマの総面積が上限を超えました')
+  sheet.height = used
   console.log(sheet.width + ' × ' + sheet.height)
   const atlas = sheet.getContext('2d')
+  atlas.imageSmoothingQuality = 'high'
+  scratch.width = Math.max(...frames.map(f=>f.a))
+  scratch.height = Math.max(...frames.map(f=>f.d))
   for (const f of frames) {
     const [x, y] = rects[f.name]
-    atlas.putImageData(f.data, x, y)
+    if(f.zoom===1) atlas.putImageData(f.data, x, y)
+    else {
+      c.putImageData(f.data,0,0)
+      atlas.drawImage(scratch,0,0,f.a,f.d,x,y,f.w,f.h)
+    }
+    f.data = null
   }
   return { sheet: sheet.toDataURL('image/webp', 0.92), rects }
 }

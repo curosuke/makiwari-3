@@ -11,6 +11,7 @@ import { bear } from './bear.js'
 import { ambience } from './effects.js'
 import { particles } from './particles.js'
 import createPile from './pile.js'
+import { specialStock } from './novel.js'
 
 export function createStage(canvas, context, cedar) {
   const r = new T.WebGLRenderer({
@@ -60,6 +61,7 @@ export function createStage(canvas, context, cedar) {
     woodBear: bear(true),
   }
   if (cedar) finishToys(stock, finish)
+  Object.assign(stock, specialStock(stock, finish))
   for (const v of Object.values(stock)) world.add(v)
   world.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true
@@ -81,21 +83,29 @@ export function createStage(canvas, context, cedar) {
 
 export default function createScene(canvas, context, cedar) {
   const { r, world, camera, key, man, fox, stock, finish } = createStage(canvas, context, cedar)
+  // 2個目の入れ子は静止した姿だけあればよく、形状とマテリアルを共有する。
+  stock.nestedInner = stock.nested.clone()
+  stock.nestedInner.userData.animate = () => {}
+  world.add(stock.nestedInner)
   const real = !!cedar,
     pitch = real ? 5.5 : 3.2
   const shade = shadow(0, 0.828, 0, 0.62, 0.58, 0.52)
   world.add(shade, shadow(0, 0, 0, 1.52, 1.24, 0.86))
-  if (!real) world.add(shadow(1.97, 0, -0.19, 1.24, 0.76, 0.61), shadow(-1.82, 0, 0, 1.31, 0.77, 0.58))
+  const foxShade = new T.Group()
+  if (!real) {
+    foxShade.add(shadow(1.97, 0, -0.19, 1.24, 0.76, 0.61))
+    world.add(foxShade, shadow(-1.82, 0, 0, 1.31, 0.77, 0.58))
+  }
   const air = ambience(world, real),
     dust = particles(world, real),
     stack = createPile(world, finish?.pileMap)
-  if (!real)
-    for (const d of [-1, 1])
-      world.add(
-        shadow(-1.85 + d * 0.315, 0.01, 0.09, 0.48, 0.54, 0.84),
-        shadow(1.87 + d * 0.236, 0.01, -0.094, 0.32, 0.36, 0.74),
-      )
-  if (!real) world.add(shadow(2.65, 0, -0.46, 0.99, 0.68, 0.38))
+  if (!real) {
+    for (const d of [-1, 1]) {
+      world.add(shadow(-1.85 + d * 0.315, 0.01, 0.09, 0.48, 0.54, 0.84))
+      foxShade.add(shadow(1.87 + d * 0.236, 0.01, -0.094, 0.32, 0.36, 0.74))
+    }
+    foxShade.add(shadow(2.65, 0, -0.46, 0.99, 0.68, 0.38))
+  }
   let width,
     height,
     res,
@@ -151,10 +161,15 @@ export default function createScene(canvas, context, cedar) {
     return url
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let tool
   function draw(g, t) {
     const {
       p,
       a,
+      kind,
+      foxJump,
+      peek,
+      feedAge,
       feeding,
       hit,
       tear,
@@ -174,22 +189,36 @@ export default function createScene(canvas, context, cedar) {
       angle,
       pile,
     } = pose(g, width, height, reduced.matches, real)
-    man.update(t, s, joy, alarm)
+    tool = g.axe
+    man.update(t, s, joy, alarm, tool)
     if (real) {
       man.root.position.x += axeX
       man.root.position.y -= axeDrop
     }
-    fox?.update(t, reach, joy, alarm, feeding ? smooth(a / 72) : reach)
+    if (fox) {
+      fox.root.visible = !foxJump || p === 'ready' || party >= 0
+      foxShade.visible = fox.root.visible
+      if (fox.root.visible) fox.update(t, reach, joy, alarm, feeding ? smooth(feedAge / 72) : reach)
+    }
     camera.position.set(shake * 0.52, focus + pitch + shake, 13)
     camera.lookAt(shake * 0.52, focus + shake, 0)
-    for (const [k, ob] of Object.entries(stock)) ob.visible = k === g.kind && p !== 'ready' && party < 0
-    const item = stock[g.kind]
+    for (const [k, ob] of Object.entries(stock)) ob.visible = k === kind && p !== 'ready' && party < 0
+    const item = stock[kind]
     item.position.set(...position)
     item.scale.setScalar(size)
     item.rotation.z = angle
     shade.visible = item.visible && !hit && tear < 0
     shade.material.opacity = (1 - lift) * 0.52 * (1 - clamp(exit * 4))
-    item.userData.animate(hit ? a / 1000 : tear)
+    item.userData.animate(hit ? a / 1000 : tear, g.remaining, t, alarm)
+    if (peek) {
+      // 入れ子が連続する場合も同じモデルを同時に表示できるようにする。
+      const child = stock[peek.kind === kind ? 'nestedInner' : peek.kind]
+      child.visible = true
+      child.position.set(0, 0.82, 0)
+      child.rotation.set(0, 0, 0)
+      child.scale.setScalar(peek.size)
+      child.userData.animate(-1)
+    }
     air(t, hit ? a / 1000 : -1, width, height, reduced.matches)
     dust(tear, party, width, height, reduced.matches)
     stack(...pile)
@@ -203,7 +232,7 @@ export default function createScene(canvas, context, cedar) {
     Object.assign(camera, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 })
     camera.updateProjectionMatrix()
     try {
-      draw({ phase: 'title', kind: 'log', age: 0, score, times: [] }, 1.82)
+      draw({ phase: 'title', kind: 'log', age: 0, score, times: [], axe: tool }, 1.82)
       context.drawImage(canvas, 0, 0)
     } finally {
       resize()
