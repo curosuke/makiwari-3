@@ -1,6 +1,7 @@
 const repository = 'curosuke/makiwari-3'
 const names = { classic: 'クラシック', three: '巻き割り3', daily: '今日の100本' }
-const schema = /^種目 (classic|three|daily)\n挑戦日 (\d{4}-\d{2}-\d{2})\n本数 (\d{1,6})\n見送り (\d{1,7})\n会心 (\d{1,6})\n合計反応時間 (\d{1,11}) ms$/
+const schema =
+  /^種目 (classic|three|daily)\n挑戦日 (\d{4}-\d{2}-\d{2})\n本数 (\d{1,6})\n見送り (\d{1,7})\n会心 (\d{1,6})\n合計反応時間 (\d{1,11}) ms$/
 
 export function japanDay(now = Date.now()) {
   return new Date(now + 9 * 3600000).toISOString().slice(0, 10)
@@ -91,10 +92,16 @@ export function leaderboard(records, tab, day) {
 export async function fetchScores(signal, request = fetch) {
   const scores = []
   for (let page = 1; ; page++) {
-    const url = 'https://api.github.com/repos/' + repository +
-      '/issues?state=all&sort=created&direction=desc&per_page=100&page=' + page
+    const url =
+      'https://api.github.com/repos/' +
+      repository +
+      '/issues?state=all&sort=created&direction=desc&per_page=100&page=' +
+      page
     const response = await request(url, {
-      credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache', signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-cache',
+      signal,
     })
     if (!response.ok) throw Error([403, 429].includes(response.status) ? 'limit' : 'unavailable')
     const issues = await response.json()

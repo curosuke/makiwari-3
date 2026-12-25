@@ -18,8 +18,21 @@ const code = await build({
 })
 const js = code.outputFiles[0].text
 let html = source('src/index.html'),
-  css = source('src/style.css') + source('src/overlay.css') + source('src/share.css') + source('src/skin.css') + source('src/forest.css') + source('src/ranking.css')
-const ui = html + source('src/app.js') + source('src/share.js') + source('src/forest.mjs') + source('src/lodge.js') + source('src/ranking.js') + '0123456789'
+  css =
+    source('src/style.css') +
+    source('src/overlay.css') +
+    source('src/share.css') +
+    source('src/skin.css') +
+    source('src/forest.css') +
+    source('src/ranking.css')
+const ui =
+  html +
+  source('src/app.js') +
+  source('src/share.js') +
+  source('src/forest.mjs') +
+  source('src/lodge.js') +
+  source('src/ranking.js') +
+  '0123456789'
 function faces(id, weight, words, name) {
   let matches = ''
   const dir = 'node_modules/@fontsource/' + id + '/'

@@ -1,6 +1,11 @@
 export const clamp = (v) => Math.max(0, Math.min(1, v))
 export const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v))
-export const isWood = (kind) => kind === 'log' || kind === 'fork' || kind === 'woodBird' || kind === 'woodBear' || ['crate','nested','giant','sacred','costume','gold'].includes(kind)
+export const isWood = (kind) =>
+  kind === 'log' ||
+  kind === 'fork' ||
+  kind === 'woodBird' ||
+  kind === 'woodBear' ||
+  ['crate', 'nested', 'giant', 'sacred', 'costume', 'gold'].includes(kind)
 export function windowFor(n) {
   if (n === 0) return 1900
   if (n < 5) return 1220 - (n - 1) * 65
@@ -46,7 +51,8 @@ export class Run {
       this.gap = 0
       const count = this.score
       const firstPair = count >= 8 && this.tutorial === 0
-      const extra = this.chain === 1 ? count >= 7 && r() < 0.25 : this.chain === 2 && count >= 28 && r() < 0.17
+      const extra =
+        this.chain === 1 ? count >= 7 && r() < 0.25 : this.chain === 2 && count >= 28 && r() < 0.17
       this.wait = firstPair || extra ? 0 : 1 + Math.floor(r() * (count >= 24 ? 5 : 6))
       if (firstPair) this.tutorial = 1
       const set = count >= 10 ? ['blue', 'chick', 'owl', 'bear', 'bear'] : ['blue', 'chick']

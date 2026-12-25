@@ -202,7 +202,8 @@ export default function createScene(canvas, context, cedar) {
     }
     camera.position.set(shake * 0.52, focus + pitch + shake, 13)
     camera.lookAt(shake * 0.52, focus + shake, 0)
-    for (const [k, ob] of Object.entries(stock)) ob.visible = k === kind && p !== 'ready' && p !== 'ending' && party < 0
+    for (const [k, ob] of Object.entries(stock))
+      ob.visible = k === kind && p !== 'ready' && p !== 'ending' && party < 0
     const item = stock[kind]
     item.position.set(...position)
     item.scale.setScalar(size)

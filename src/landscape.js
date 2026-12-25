@@ -53,8 +53,28 @@ function tree(c, x, y, s, color, snow = false) {
   place(c, x, y, s)
   rect(c, '#2f2331', -1.9, -27, 3.8, 27)
   for (let j = 0; j < 4; j++) {
-    const h = -5 - j * 14, w = 24 - j * 4
-    shape(c, color, -w, h, -w * 0.72, h - 8, -w * 0.85, h - 7, 0, h - 33, w * 0.73, h - 10, w * 0.59, h - 11, w, h - 1, 0, h - 5)
+    const h = -5 - j * 14,
+      w = 24 - j * 4
+    shape(
+      c,
+      color,
+      -w,
+      h,
+      -w * 0.72,
+      h - 8,
+      -w * 0.85,
+      h - 7,
+      0,
+      h - 33,
+      w * 0.73,
+      h - 10,
+      w * 0.59,
+      h - 11,
+      w,
+      h - 1,
+      0,
+      h - 5,
+    )
     shape(c, snow ? '#edf7ff' : '#b6dfc631', -w, h, 0, h - 33, w * 0.5, h - 15, -2, h - 20)
   }
   c.restore()
@@ -62,22 +82,28 @@ function tree(c, x, y, s, color, snow = false) {
 function logs(c, x, y, s) {
   place(c, x, y, s)
   oval(c, '#28142ea8', 0, -1, 24, 5)
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 5 - j; i++) {
-    const u = (i * 2 - 4 + j) * 3.85, v = -4 - j * 6.35
-    line(c, '#49242a', 8, u - 4, v - 3, u, v)
-    oval(c, '#dd8f49', u, v, 3.42)
-    oval(c, '#895235', u, v, 2.15)
-    oval(c, '#ffc16b', u + 0.5, v, 1.35)
-  }
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 5 - j; i++) {
+      const u = (i * 2 - 4 + j) * 3.85,
+        v = -4 - j * 6.35
+      line(c, '#49242a', 8, u - 4, v - 3, u, v)
+      oval(c, '#dd8f49', u, v, 3.42)
+      oval(c, '#895235', u, v, 2.15)
+      oval(c, '#ffc16b', u + 0.5, v, 1.35)
+    }
   c.restore()
 }
 
 // 切妻の板張り小屋。水車、湯のれん、櫓は村の発展に合わせて追加する。
 function house(c, x, y, s, kind, heat, real, snow = false) {
-  const inn = kind === 3, tower = kind === 5, mill = kind === 2
+  const inn = kind === 3,
+    tower = kind === 5,
+    mill = kind === 2
   place(c, x, y, s)
   const ink = real ? '#241d1b' : '#38212a'
-  const roofs = real ? ['#5e5550', '#77483a', '#495659', '#4a4948'] : ['#397181', '#b4442d', '#286168', '#573c59']
+  const roofs = real
+    ? ['#5e5550', '#77483a', '#495659', '#4a4948']
+    : ['#397181', '#b4442d', '#286168', '#573c59']
   const roof = roofs[kind % 4]
   oval(c, '#1a0d1659', 3, -1, 60, 8)
   oval(c, '#160e1859', 0, -1, 45, 4.5)
@@ -113,13 +139,29 @@ function house(c, x, y, s, kind, heat, real, snow = false) {
         rect(c, '#423437', 15, -66, 9, 21)
         rect(c, '#855441', 15, -64, 3, 17)
         rect(c, '#342433', 13, -67, 13, 4)
-        if (heat) for (let j = 0; j < 5; j++)
-          oval(c, '#fff1ce4c', 19 + j * j * 0.4, -70 - j * 5.5, 2.8 + j * 0.9, 3.8 + j)
+        if (heat)
+          for (let j = 0; j < 5; j++)
+            oval(c, '#fff1ce4c', 19 + j * j * 0.4, -70 - j * 5.5, 2.8 + j * 0.9, 3.8 + j)
       }
     }
     const up = tower || inn ? 5 : 0
     shape(c, ink, -22, -58, 25, -58, 50, -32 - up, 49, -28, 4, -28, -21, -51, -46, -27, -48, -31)
-    shape(c, fade(c, -58, -31, snow ? '#fff8ef' : roof, snow ? '#9ab2d4' : ink), -22, -57, 25, -57, 44, -36, 51, -33 - up, 48, -31, 4, -31)
+    shape(
+      c,
+      fade(c, -58, -31, snow ? '#fff8ef' : roof, snow ? '#9ab2d4' : ink),
+      -22,
+      -57,
+      25,
+      -57,
+      44,
+      -36,
+      51,
+      -33 - up,
+      48,
+      -31,
+      4,
+      -31,
+    )
     for (let j = 0; j < 9; j++) {
       const u = -20 + 5.1 * j
       line(c, '#ffe7ba33', 1.1, u, -55, u + 24, -32)
@@ -205,7 +247,8 @@ function flame(c, x, y, size, time) {
   place(c, x, y, size)
   glow(c, '#ff751bb1', 0, -7, 39)
   for (let j = -1; j <= 1; j++) {
-    const u = j * 5, tip = -18 - 5 * cos(time * 8 - j * 3) + 4 * Math.abs(j)
+    const u = j * 5,
+      tip = -18 - 5 * cos(time * 8 - j * 3) + 4 * Math.abs(j)
     c.fillStyle = j === 0 ? '#ffcb30' : '#ff6c21'
     c.beginPath()
     c.moveTo(u, 0)
@@ -245,9 +288,17 @@ function postcard(canvas, real, progress) {
   const heat = clamp(warmth / 100)
   c.save()
   c.setTransform(canvas.width / 1000, 0, 0, canvas.height / 500, 0, 0)
-  rect(c, fade(c, 0, 240, real ? '#142333' : '#17254e', real ? '#6e6b83' : '#8a739f', '#faa16b', '#fff0a7'), 0, 0, 1000, 500)
+  rect(
+    c,
+    fade(c, 0, 240, real ? '#142333' : '#17254e', real ? '#6e6b83' : '#8a739f', '#faa16b', '#fff0a7'),
+    0,
+    0,
+    1000,
+    500,
+  )
   for (let i = 0; i < 93; i++) {
-    const x = wave(i) * 1000, y = wave(235 + i) * 131
+    const x = wave(i) * 1000,
+      y = wave(235 + i) * 131
     oval(c, '#ffe6c6bd', x, y, i % 9 ? 1 : 2)
     if (i % 9 === 0) glow(c, '#ffedd88d', x, y, 8)
   }
@@ -269,7 +320,30 @@ function postcard(canvas, real, progress) {
     const x = i % 3 ? wave(310 + i) * 1000 : 635 + wave(i) * 66
     rect(c, i % 3 ? '#f5bb9c61' : '#ffe99fca', x, y, 6 + wave(i + 90) * 39, 1 + (i % 3))
   }
-  shape(c, '#1e3444', 0, 211, 170, 221, 280, 257, 442, 265, 492, 264, 645, 279, 804, 250, 1000, 214, 1000, 500, 0, 500)
+  shape(
+    c,
+    '#1e3444',
+    0,
+    211,
+    170,
+    221,
+    280,
+    257,
+    442,
+    265,
+    492,
+    264,
+    645,
+    279,
+    804,
+    250,
+    1000,
+    214,
+    1000,
+    500,
+    0,
+    500,
+  )
   for (let i = 0; i < 128; i++) {
     const x = 1000 * wave(i)
     if (x < 313 || x > 768) tree(c, x, 263 - Math.abs(500 - x) * 0.08, 0.4 + wave(i + 2), '#273449')
@@ -290,10 +364,17 @@ function postcard(canvas, real, progress) {
   c.bezierCurveTo(268, 376, 623, 345, 428, 288)
   c.fill()
   for (let i = 0; i < 370; i++) {
-    const x = wave(i) * 1000, y = 299 + wave(i * 13) * 201
+    const x = wave(i) * 1000,
+      y = 299 + wave(i * 13) * 201
     oval(c, i % 4 ? '#ffb84496' : '#ed5d2d94', x, y, 1.2 + wave(i * 21) * 4, 1.4, wave(i * 31) - 0.5)
   }
-  for (const [x, y, s] of [[95, 317, 2.5], [332, 302, 1.5], [628, 306, 1.3], [825, 298, 1.3], [940, 329, 2.3]])
+  for (const [x, y, s] of [
+    [95, 317, 2.5],
+    [332, 302, 1.5],
+    [628, 306, 1.3],
+    [825, 298, 1.3],
+    [940, 329, 2.3],
+  ])
     tree(c, x, y, s, '#193836')
   if (level >= 5) {
     for (const x of [181, 258, 737, 789, 939]) house(c, x, 266, 0.72, 1, heat, real)
@@ -306,7 +387,13 @@ function postcard(canvas, real, progress) {
   if (level >= 3) house(c, 729, 342, 1.73, 3, heat, real)
   if (level >= 1) house(c, 464, 339, 1.92, 1, heat, real)
   for (let j = 0; j < level; j++) {
-    const [x, y] = [[392, 377], [284, 399], [681, 369], [604, 408], [550, 431]][j]
+    const [x, y] = [
+      [392, 377],
+      [284, 399],
+      [681, 369],
+      [604, 408],
+      [550, 431],
+    ][j]
     villager(c, x, y, 1.2 + j / 30, ['#c53524', '#358193', '#cc543e', '#3e5946', '#bb4033'][j], j > 1)
   }
   for (const x of [124, 331, 649, 850]) {
@@ -344,17 +431,24 @@ const sky = [
 // 濃い花陰から細い枝の先に咲く五弁の花まで、乱数の種を固定して重ねる。
 function petals(c, unit, side, real) {
   const scale = unit / 540
-  const hues = real ? ['#c58d96', '#f6bcc9', '#f9d5d7', '#fff1e9'] : ['#d87192', '#fa9fb9', '#ffd1dd', '#fff4f5']
+  const hues = real
+    ? ['#c58d96', '#f6bcc9', '#f9d5d7', '#fff1e9']
+    : ['#d87192', '#fa9fb9', '#ffd1dd', '#fff4f5']
   const clusters = []
   for (let j = 0; j < 4; j++) {
-    const end = [194, 117, 160, 70][j], start = [91, 130, 56, 80][j]
+    const end = [194, 117, 160, 70][j],
+      start = [91, 130, 56, 80][j]
     const rise = [86, 51, 81, 98][j]
-    let px = -10, py = start
+    let px = -10,
+      py = start
     for (let i = 1; i <= 8; i++) {
-      const t = i / 8, id = j * 29 + i * 7 + side * 39
-      const x = end * t, y = start - rise * t + (wave(id) - 0.5) * 11
+      const t = i / 8,
+        id = j * 29 + i * 7 + side * 39
+      const x = end * t,
+        y = start - rise * t + (wave(id) - 0.5) * 11
       line(c, '#47272a9b', scale * (1.1 + 3.7 * (1 - t)), px * scale, py * scale, x * scale, y * scale)
-      const xx = x + wave(id + 1) * 19, yy = y + (i % 2 ? -1 : 1) * (8 + wave(id) * 20)
+      const xx = x + wave(id + 1) * 19,
+        yy = y + (i % 2 ? -1 : 1) * (8 + wave(id) * 20)
       line(c, '#55362ea0', scale * 0.99, x * scale, y * scale, xx * scale, yy * scale)
       clusters.push([xx, yy, id])
       px = x
@@ -367,15 +461,18 @@ function petals(c, unit, side, real) {
     glow(c, '#e38eaaa6', x, y, 12 + 8 * wave(id))
     for (let j = 0; j < 16; j++) {
       const seed = id * 73 + j * 19
-      const angle = wave(seed) * tau, radius = 2.6 + wave(seed + 5) * 13
-      const u = x + cos(angle) * radius, v = y + sin(angle) * radius * 0.76
+      const angle = wave(seed) * tau,
+        radius = 2.6 + wave(seed + 5) * 13
+      const u = x + cos(angle) * radius,
+        v = y + sin(angle) * radius * 0.76
       const r = (real ? 0.45 : 0.74) + wave(seed + 1) * (real ? 1.16 : 1.65)
       c.globalAlpha = 0.6 + wave(seed + 2) * 0.39
       c.fillStyle = hues[min(3, floor(wave(seed + 7) * 2.6 + (j > 8 ? 1 : 0)))]
       c.beginPath()
       for (let k = 0; k < 5; k++) {
-        const a = angle + tau * k / 5
-        const dx = u + 0.99 * r * cos(a), dy = v + 0.99 * r * sin(a)
+        const a = angle + (tau * k) / 5
+        const dx = u + 0.99 * r * cos(a),
+          dy = v + 0.99 * r * sin(a)
         c.moveTo(dx + r * cos(a), dy + r * sin(a))
         c.ellipse(dx, dy, r, r * 0.63, a, 0, tau)
       }
@@ -389,15 +486,20 @@ function petals(c, unit, side, real) {
 function skyScene(c, w, h, stage, real) {
   if (!stage) return
   const unit = min(w, h)
-  const sunset = stage === 1, night = stage === 2, snow = stage === 3, blossom = stage === 4
+  const sunset = stage === 1,
+    night = stage === 2,
+    snow = stage === 3,
+    blossom = stage === 4
   rect(c, fade(c, 0, h, ...sky[stage]), 0, 0, w, h)
   if (sunset || night) {
-    const x = w * (real ? 0.335 : 0.66), y = h * (sunset ? 0.346 : 0.224)
+    const x = w * (real ? 0.335 : 0.66),
+      y = h * (sunset ? 0.346 : 0.224)
     const r = unit * (sunset ? 0.044 : 0.033)
     glow(c, night ? '#b8d8ff99' : '#ffbe35de', x, y, r * 6.4)
     if (night) {
       for (let i = 0; i < 137; i++) {
-        const u = (0.13 + wave(i) * 0.74) * w, v = (0.02 + wave(i + 124) * 0.295) * h
+        const u = (0.13 + wave(i) * 0.74) * w,
+          v = (0.02 + wave(i + 124) * 0.295) * h
         const d = (0.00075 + wave(88 + i) * 0.0011) * unit
         oval(c, '#ddf4ff99', u, v, d)
         if (!(i % 8)) {
@@ -407,29 +509,44 @@ function skyScene(c, w, h, stage, real) {
       }
     }
     oval(c, night ? '#ffffed' : '#fff7afc4', x, y, r)
-    if (night) for (let i = 0; i < 7; i++) {
-      const a = i * 2.33
-      oval(c, '#a8bfd135', x + cos(a) * r * 0.65, y + sin(a) * r * 0.54, r * (0.1 + wave(i * 5) * 0.14))
-    }
+    if (night)
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.33
+        oval(c, '#a8bfd135', x + cos(a) * r * 0.65, y + sin(a) * r * 0.54, r * (0.1 + wave(i * 5) * 0.14))
+      }
     glow(c, night ? '#b1bcff3f' : '#ffda7871', x, h * 0.52, unit * 0.24)
   } else if (blossom || snow) {
-    if (blossom) for (const side of [0, 1]) {
-      place(c, side * w, 0, 1)
-      c.scale(side ? -1 : 1, 1)
-      petals(c, unit, side, real)
-      c.restore()
-    }
+    if (blossom)
+      for (const side of [0, 1]) {
+        place(c, side * w, 0, 1)
+        c.scale(side ? -1 : 1, 1)
+        petals(c, unit, side, real)
+        c.restore()
+      }
     for (let i = 0; i < 250; i++) {
-      const u = wave(i) * w, v = (0.66 + wave(i + 99) * 0.34) * h
+      const u = wave(i) * w,
+        v = (0.66 + wave(i + 99) * 0.34) * h
       oval(c, snow ? '#fbffff8f' : '#ffe2efad', u, v, unit * 0.0045, unit * 0.0019, wave(i + 70) - 0.5)
     }
   } else {
     const glowHue = stage === 6 ? '#ffe482b6' : '#66ffe186'
     glow(c, glowHue, w * 0.5, h * 0.42, unit * 0.54)
     for (let j = 0; j < 15; j++) {
-      const x = (wave(j) * 1.2 - 0.1) * w, v = unit * (0.026 + wave(j + 34) * 0.07)
+      const x = (wave(j) * 1.2 - 0.1) * w,
+        v = unit * (0.026 + wave(j + 34) * 0.07)
       const shift = (w / 2 - x) * 0.63
-      shape(c, fade(c, 0, h * 0.71, stage === 6 ? '#ffed9f42' : '#aefff02b', '#ffffd100'), x, 0, x + v, 0, x + shift + v * 1.67, h * 0.74, x + shift, h * 0.74)
+      shape(
+        c,
+        fade(c, 0, h * 0.71, stage === 6 ? '#ffed9f42' : '#aefff02b', '#ffffd100'),
+        x,
+        0,
+        x + v,
+        0,
+        x + shift + v * 1.67,
+        h * 0.74,
+        x + shift,
+        h * 0.74,
+      )
     }
   }
 }
@@ -447,7 +564,8 @@ function village(c, w, h, stage, real, progress) {
   if (dusk) glow(c, '#ffad3763', (real ? 0.088 : 0.865) * w, (real ? 0.482 : 0.473) * h, 142 * scale)
   if (!level) return
   c.save()
-  const night = stage === 2 || stage === 5, snow = stage === 3
+  const night = stage === 2 || stage === 5,
+    snow = stage === 3
   const left = w * (portrait ? 0.384 : real ? 0.327 : 0.391)
   const right = w * (portrait ? 0.62 : real ? 0.708 : 0.613)
   c.globalAlpha = real ? 0.71 : 0.91
@@ -460,7 +578,14 @@ function village(c, w, h, stage, real, progress) {
     house(c, x, y, size, kind, heat, real, snow)
     for (let i = 0; i < 12; i++) {
       const dx = (wave(i * 91 + x) - 0.5) * 119
-      oval(c, snow ? '#f5f9fccc' : night ? '#233444dc' : '#60673bb6', x + dx * size, y, size * 6, size * (1 + wave(dx) * 6))
+      oval(
+        c,
+        snow ? '#f5f9fccc' : night ? '#233444dc' : '#60673bb6',
+        x + dx * size,
+        y,
+        size * 6,
+        size * (1 + wave(dx) * 6),
+      )
     }
     if (heat <= 0) return
     const light = night ? '#ffb52f80' : dusk ? '#ffbf4c63' : '#ffcb622e'
@@ -492,12 +617,15 @@ function village(c, w, h, stage, real, progress) {
 function weather(c, w, h, stage, real, t) {
   const unit = min(w, h)
   if (stage === 2) {
-    const x = (real ? 0.188 : 0.829) * w, y = h * (w < h ? 0.685 : 0.693)
+    const x = (real ? 0.188 : 0.829) * w,
+      y = h * (w < h ? 0.685 : 0.693)
     place(c, x, y, unit / (real ? 640 : 655))
     oval(c, '#180e20cd', 0, -1, 35, 7)
     oval(c, '#ff9d3526', 0, -1, 57, 12)
     for (let j = 0; j < 9; j++) {
-      const a = tau * j / 9, u = 29 * cos(a), v = 6 * sin(a)
+      const a = (tau * j) / 9,
+        u = 29 * cos(a),
+        v = 6 * sin(a)
       oval(c, '#302637', u, v, 6.3, 4.2)
       oval(c, '#a57457', u * 0.95, v - 1.7, 4.9, 2.3)
     }
@@ -540,18 +668,22 @@ export function createLandscape(gameElement) {
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
     return canvas
   }
-  const still = layer('hamlet'), air = layer('weather')
+  const still = layer('hamlet'),
+    air = layer('weather')
   picture.after(still, air)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  let stamp = '', frame = -1
+  let stamp = '',
+    frame = -1
   function resize() {
     stamp = ''
     frame = -1
   }
   function fit(canvas, pixels) {
-    const w = max(1, gameElement.clientWidth), h = max(1, gameElement.clientHeight)
+    const w = max(1, gameElement.clientWidth),
+      h = max(1, gameElement.clientHeight)
     const s = min(2, devicePixelRatio, Math.sqrt(pixels / (w * h)))
-    const width = max(1, Math.round(w * s)), height = max(1, Math.round(h * s))
+    const width = max(1, Math.round(w * s)),
+      height = max(1, Math.round(h * s))
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
       canvas.height = height

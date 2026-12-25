@@ -99,16 +99,20 @@ export async function bake(real = false) {
   // 別の刃のコマも同じ骨格で撮る。静止時のディテールを残し、移動中の画素数を抑える。
   select(man.root)
   for (const tool of ['gold', 'stone', 'katana', 'legend']) {
-    for (let i=0; i<=12; i++) {
-      man.update(real ? 0 : 1.7, i/12, 0, 0, tool)
+    for (let i = 0; i <= 12; i++) {
+      man.update(real ? 0 : 1.7, i / 12, 0, 0, tool)
       const name = 'axe-' + tool + i
-      if (real) snap(name,i ? 91 : 202, 1.63, -0.43, 6.1, 8.24)
-      else snap(name,i ? 93 : 148,-1,1.39,4.7,4.3)
+      if (real) snap(name, i ? 91 : 202, 1.63, -0.43, 6.1, 8.24)
+      else snap(name, i ? 93 : 148, -1, 1.39, 4.7, 4.3)
     }
     if (!real) {
-      for(const [mood,time,joy,alarm] of [['alarm',1.7,0,1],['cheer',1.7,0.85,0],['blink',1.07,0,0]]){
+      for (const [mood, time, joy, alarm] of [
+        ['alarm', 1.7, 0, 1],
+        ['cheer', 1.7, 0.85, 0],
+        ['blink', 1.07, 0, 0],
+      ]) {
         man.update(time, 0, joy, alarm, tool)
-        snap(mood+'-'+tool, 108, -1, 1.39, 4.7, 4.3)
+        snap(mood + '-' + tool, 108, -1, 1.39, 4.7, 4.3)
       }
     }
   }
@@ -127,15 +131,15 @@ export async function bake(real = false) {
     select(item)
     item.userData.animate(-1)
     snap(kind, real ? 343 : 258, 0, 0.51, 2.55, 2.3)
-    if(kind==='fox') {
+    if (kind === 'fox') {
       item.userData.animate(-1, 0, 1.35, 1)
-      snap('foxAlarm',246,0,0.51,2.55,2.3)
+      snap('foxAlarm', 246, 0, 0.51, 2.55, 2.3)
       continue
     }
-    const hits = kind==='giant' ? 3 : kind==='sacred' ? 5 : 0
-    for(let life=1; life<hits; life++){
-      item.userData.animate(-1,life)
-      snap(kind+life,real ? 245 : 198,0,0.51,2.55,2.3)
+    const hits = kind === 'giant' ? 3 : kind === 'sacred' ? 5 : 0
+    for (let life = 1; life < hits; life++) {
+      item.userData.animate(-1, life)
+      snap(kind + life, real ? 245 : 198, 0, 0.51, 2.55, 2.3)
     }
     // 左右の割れ片を別々に記録。再生時に移動量をフレーム間補間できる。
     const wood = isWood(kind)
@@ -151,48 +155,49 @@ export async function bake(real = false) {
   const sheet = surface(),
     rects = {}
   // 1枚あたり約64MiB以内。iOSの小さな画像バッファでもコマを分けずに使えるようにする。
-  const edge=4040
+  const edge = 4040
   sheet.width = edge
   function pack(scale) {
-    const rows=[]
-    let bottom=0
+    const rows = []
+    let bottom = 0
     for (const f of frames) {
       const fixed = /^(base|axe0|axe-.+0|reach0|[a-zA-Z]+)$/.test(f.name)
-      f.zoom = fixed ? Math.max(scale,0.9) : scale
-      f.w = Math.ceil(f.a*f.zoom)
-      f.h = Math.ceil(f.d*f.zoom)
+      f.zoom = fixed ? Math.max(scale, 0.9) : scale
+      f.w = Math.ceil(f.a * f.zoom)
+      f.h = Math.ceil(f.d * f.zoom)
     }
-    frames.sort((p,q)=>q.h-p.h || q.w-p.w)
-    for(const f of frames){
-      let row=rows.find(r=>r.x+f.w+2<=edge)
-      if(!row){
-        row = {x:2,y:bottom+2}
+    frames.sort((p, q) => q.h - p.h || q.w - p.w)
+    for (const f of frames) {
+      let row = rows.find((r) => r.x + f.w + 2 <= edge)
+      if (!row) {
+        row = { x: 2, y: bottom + 2 }
         rows.push(row)
-        bottom += f.h+4
+        bottom += f.h + 4
       }
-      rects[f.name]=[row.x,row.y,f.w,f.h,f.x,f.y,f.unit*f.zoom]
-      row.x += f.w+4
+      rects[f.name] = [row.x, row.y, f.w, f.h, f.x, f.y, f.unit * f.zoom]
+      row.x += f.w + 4
     }
     return bottom
   }
-  let zoom=1, used=pack(zoom)
-  while(used>edge && zoom>0.25) {
-    zoom *= 0.97 * Math.sqrt(edge/used)
-    used=pack(zoom)
+  let zoom = 1,
+    used = pack(zoom)
+  while (used > edge && zoom > 0.25) {
+    zoom *= 0.97 * Math.sqrt(edge / used)
+    used = pack(zoom)
   }
-  if(used>edge) throw Error('コマの総面積が上限を超えました')
+  if (used > edge) throw Error('コマの総面積が上限を超えました')
   sheet.height = used
   console.log(sheet.width + ' × ' + sheet.height)
   const atlas = sheet.getContext('2d')
   atlas.imageSmoothingQuality = 'high'
-  scratch.width = Math.max(...frames.map(f=>f.a))
-  scratch.height = Math.max(...frames.map(f=>f.d))
+  scratch.width = Math.max(...frames.map((f) => f.a))
+  scratch.height = Math.max(...frames.map((f) => f.d))
   for (const f of frames) {
     const [x, y] = rects[f.name]
-    if(f.zoom===1) atlas.putImageData(f.data, x, y)
+    if (f.zoom === 1) atlas.putImageData(f.data, x, y)
     else {
-      c.putImageData(f.data,0,0)
-      atlas.drawImage(scratch,0,0,f.a,f.d,x,y,f.w,f.h)
+      c.putImageData(f.data, 0, 0)
+      atlas.drawImage(scratch, 0, 0, f.a, f.d, x, y, f.w, f.h)
     }
     f.data = null
   }

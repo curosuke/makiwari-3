@@ -52,8 +52,22 @@ export function openRanking(gameElement, record = null) {
     if (url) {
       const rule = { classic: 'クラシック', three: '巻き割り3', daily: '今日の100本' }[record.rule]
       node(info, 'strong', rule + '　' + record.score + '本')
-      node(info, 'p', record.day + '　見送り ' + record.saved + ' 回　会心 ' + record.critical + ' 回　' + seconds(record.ms))
-      node(info, 'p', '投稿すると、GitHubのユーザー名と上の記録が公開されます。ログイン後、題名と本文を変えずにIssueを作成してください。').id = 'rankDisclosure'
+      node(
+        info,
+        'p',
+        record.day +
+          '　見送り ' +
+          record.saved +
+          ' 回　会心 ' +
+          record.critical +
+          ' 回　' +
+          seconds(record.ms),
+      )
+      node(
+        info,
+        'p',
+        '投稿すると、GitHubのユーザー名と上の記録が公開されます。ログイン後、題名と本文を変えずにIssueを作成してください。',
+      ).id = 'rankDisclosure'
       const link = node(info, 'a', 'GitHubで投稿内容を確認 ↗')
       link.href = url
       link.target = '_blank'
@@ -116,9 +130,10 @@ export function openRanking(gameElement, record = null) {
       records = await fetchScores(controller.signal)
       cached = { records, at: Date.now() }
     } catch (e) {
-      error = e.message === 'limit'
-        ? 'GitHubの利用上限に達しました。時間をおいて更新してください。'
-        : '記録を取得できませんでした。通信環境を確認して更新してください。'
+      error =
+        e.message === 'limit'
+          ? 'GitHubの利用上限に達しました。時間をおいて更新してください。'
+          : '記録を取得できませんでした。通信環境を確認して更新してください。'
     } finally {
       clearTimeout(timer)
       reload.disabled = false

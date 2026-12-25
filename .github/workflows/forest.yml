@@ -1,12 +1,14 @@
 name: 森の動作確認
 on:
   push:
-    branches: ['feature/forest-three']
+    branches: [main]
+    paths: ['docs/index.html', 'docs/media/**']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   check:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -17,7 +19,6 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: node node_modules/prettier/bin/prettier.cjs --write --single-quote --no-semi --print-width 110 --object-wrap collapse src/forest.css src/app.js src/forest.mjs src/lodge.js src/share.js src/game.mjs src/landscape.js src/novel-tools.js src/novel.js src/rank.mjs src/ranking.js src/pose.js src/canvas.js src/bake.js src/world.js seasons.test.mjs forest.test.mjs build.mjs
       - run: npm test
       - run: npm run pages && npm run preview
       - run: node seasons.test.mjs
@@ -40,12 +41,9 @@ jobs:
           path: |
             docs/index.html
             dist/index.html
-            src/
-            seasons.test.mjs
-            forest.test.mjs
-            build.mjs
           retention-days: 2
   three:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -56,7 +54,6 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: node node_modules/prettier/bin/prettier.cjs --write --single-quote --no-semi --print-width 110 --object-wrap collapse src/forest.css src/app.js src/forest.mjs src/lodge.js src/share.js src/game.mjs src/landscape.js src/novel-tools.js src/novel.js src/rank.mjs src/ranking.js src/pose.js src/canvas.js src/bake.js src/world.js seasons.test.mjs forest.test.mjs build.mjs
       - run: npm run pages && npm run preview
       - run: node seasons.test.mjs --gl
       - name: 3D表示の見本
@@ -68,4 +65,23 @@ jobs:
           retention-days: 2
       - run: node skin.test.mjs --gl
       - run: node browser.test.mjs --release
+  live:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node published.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published
+          path: gallery/live
+          retention-days: 2
 

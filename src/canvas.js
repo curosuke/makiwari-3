@@ -26,7 +26,7 @@ export default async function createCanvas(canvas, real = false) {
   const art = (kind) => {
     if (frames[kind]) return kind
     // 旧版をキャッシュした端末でも再読み込みまで誤った判定にならない代替。
-    return { fake:'bear', fox:'blue', costume:'woodBear', giant:'fork', sacred:'fork' }[kind] || 'log'
+    return { fake: 'bear', fox: 'blue', costume: 'woodBear', giant: 'fork', sacred: 'fork' }[kind] || 'log'
   }
   const sides = [-1, 1].map((d) => ({ d, stack: slots(d < 0 ? 5293 : 278, real) }))
 
@@ -163,7 +163,9 @@ export default async function createCanvas(canvas, real = false) {
     const away = foxJump && p !== 'ready' && party < 0
     tool = g.axe
     const equipped = frames['axe-' + tool + '0'] ? tool : ''
-    const stroke = equipped ? 'axe-' + equipped + Math.round(s*12) : 'axe' + Math.round(s*(real ? 20 : 15))
+    const stroke = equipped
+      ? 'axe-' + equipped + Math.round(s * 12)
+      : 'axe' + Math.round(s * (real ? 20 : 15))
     c.save()
     c.imageSmoothingQuality = 'medium'
     c.translate(W / 2, H / 2)
@@ -214,7 +216,10 @@ export default async function createCanvas(canvas, real = false) {
       c.rotate(-angle)
       c.scale(size, size)
       const damage = (kind === 'giant' || kind === 'sacred') && frames[kind + g.remaining]
-      sprite(c, damage ? kind + g.remaining : foxJump && alarm > 0.15 && frames.foxAlarm ? 'foxAlarm' : target)
+      sprite(
+        c,
+        damage ? kind + g.remaining : foxJump && alarm > 0.15 && frames.foxAlarm ? 'foxAlarm' : target,
+      )
       c.restore()
     }
     if (!real) sprite(c, man)
@@ -260,7 +265,7 @@ export default async function createCanvas(canvas, real = false) {
       compose(context, g, t)
     },
     printScene(c, score) {
-      compose(c, { phase: 'title', kind: 'log', age: 0, score, times: [], axe:tool }, 1.82)
+      compose(c, { phase: 'title', kind: 'log', age: 0, score, times: [], axe: tool }, 1.82)
     },
     resize,
     portrait,
