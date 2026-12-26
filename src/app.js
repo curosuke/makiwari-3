@@ -82,13 +82,14 @@ async function showSkin() {
   ])
 }
 async function changeSkin(look) {
-  if (!ready || g.phase !== 'title') return
-  $('skins').close()
-  g.paused = false
-  if ((look === 'real') === real) return
+  if (!ready || g.paused || g.phase !== 'title' || (look === 'real') === real) return
   ready = false
-  $('loading').textContent = '準備中…'
-  $('loading').hidden = false
+  const loader = $('loading')
+  const looks = $('looks')
+  looks.setAttribute('aria-busy', 'true')
+  loader.classList.add('switching')
+  loader.textContent = 'スキンを切り替えています…'
+  loader.hidden = false
   try {
     $('play').removeEventListener('webglcontextlost', recover)
     scene.dispose?.(true)
@@ -99,6 +100,7 @@ async function changeSkin(look) {
     $('examples').replaceChildren()
     real = look === 'real'
     await showSkin()
+    land.draw(g, t, real, home)
     save('skin', look)
     if (requested) {
       const next = new URL(location.href)
@@ -107,11 +109,18 @@ async function changeSkin(look) {
         history.replaceState(null, '', next)
       } catch {}
     }
+    // 画像取得やシェーダーの準備が終わってから、描画面だけを短くフェードさせる。
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $('play').animate?.([{ opacity: 0.25 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' })
+    }
     last = performance.now()
     ready = true
-    $('loading').hidden = true
+    loader.hidden = true
   } catch (e) {
     fail(e)
+  } finally {
+    looks.removeAttribute('aria-busy')
+    loader.classList.remove('switching')
   }
 }
 function soundLabel() {
@@ -368,18 +377,17 @@ function wire() {
     g.finish()
   })
   bind('start', start)
-  bind('skin', () => {
-    if (!ready || g.phase !== 'title') return
-    g.paused = true
-    $('skins').showModal()
-    $('skins').querySelector('[aria-pressed="true"]').focus({ preventScroll: true })
-  })
-  $('skins').onclose = () => {
-    g.paused = false
-    last = performance.now()
+  const looks = $('looks')
+  for (const button of looks.children) {
+    button.onclick = () => changeSkin(button.dataset.look)
+    button.onkeydown = (e) => {
+      if (!ready || e.repeat || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+      e.preventDefault()
+      const next = looks.children[e.key === 'ArrowLeft' ? 0 : 1]
+      next.focus({ preventScroll: true })
+      next.click()
+    }
   }
-  bind('skinsClose', () => $('skins').close())
-  for (const button of $('looks').children) button.onclick = () => changeSkin(button.dataset.look)
   bind('pause', pause)
   bind('moreGuide', () => {
     if (!$('examples').children.length) {

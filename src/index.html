@@ -29,12 +29,15 @@
 </header>
 <section id="home">
 <h1 aria-label="薪割り３"><canvas id="logo" width="2100" height="544"></canvas></h1>
+<div id="looks" role="group" aria-label="スキン切り替え">
+  <button type="button" data-look="classic" aria-pressed="true" title="クラシックスキン"><span><img alt="" draggable="false" src="DEFAULTLOOK"></span>クラシック</button>
+  <button type="button" data-look="real" aria-pressed="false" title="超リアルスキン"><span><img alt="" draggable="false" src="FORESTLOOK"></span>超リアル</button>
+</div>
 <div id="entry">
   <div id="actions"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button></div>
   <div id="trail">
     <button id="chooseRule" aria-haspopup="dialog" title="モードを選ぶ"><svg viewBox="0 0 28 28"><path d="M4 10Q6 5 10 7L14 8 18 7Q23 5 24 11L26 19Q26 25 21 22L17 18H11L7 22Q1 25 2 19Z"/><path d="M6 13H12M9 10V16M18 14H18.5M21 11H21.5"/></svg><span id="ruleText">薪割り３</span><i></i></button>
     <button id="village" aria-haspopup="dialog"><svg viewBox="0 0 28 28"><path d="M5 13V24H23V13M2 14 14 4 26 14M18 7V4H22V10M11 24V16H17V24"/></svg>村と斧</button>
-    <button id="skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 3 3 5 1 10l4 2 1-2v11h12V10l1 2 4-2-2-5-5-2c-1 4-7 4-8 0Z"/></svg>スキン</button>
     <button id="leaders" aria-haspopup="dialog"><svg viewBox="0 0 28 28"><path d="M8 4H20Q20 17 14 17T8 4ZM8 7H3Q3 14 10 14M20 7H25Q25 14 18 14M14 17V22M9 24H19"/></svg>全国順位</button>
   </div>
 </div>
@@ -74,14 +77,6 @@
 <div id="call"></div><div id="extra" hidden></div><div id="finale" hidden><small>千本の旅を終えて</small><strong>伝説の木こり</strong><span>村にあかりが灯りました</span><em>伝説の斧を獲得！</em></div><div id="party"><small id="festivalText">おめでとう！</small><strong id="number"></strong> 本達成</div>
 <p id="tip" class="hint">タップ または スペースキー</p>
 </div>
-<dialog id="skins" aria-labelledby="skinTitle">
-  <h2 id="skinTitle">スキンを選ぶ</h2>
-  <div id="looks">
-    <button data-look="classic" aria-pressed="true"><img alt="" src="DEFAULTLOOK"><span>クラシック</span></button>
-    <button data-look="real" aria-pressed="false"><img alt="" src="FORESTLOOK"><span>超リアル</span></button>
-  </div>
-  <button id="skinsClose">閉じる</button>
-</dialog>
 <dialog id="sheet" aria-labelledby="heading">
 <h2 id="heading"></h2>
 <div id="guide"><div id="samples"><div><img id="yes" alt="木彫りのクマ"><b>木彫りも割る</b></div><div><img id="no" alt="ぬいぐるみのクマ"><b>ぬいぐるみは待つ</b></div></div><p>薪が来たら画面をタップ！<br>スペースキーでも割れます。</p><p>木目があれば、動物の形でも薪。<br>ぬいぐるみは何個続いても見送ろう。</p><div id="specialGuide"></div>

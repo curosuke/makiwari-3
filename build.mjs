@@ -100,7 +100,7 @@ if (publicURL) {
     '<!--PUBLIC_META-->',
     [
       '<meta property="og:url" content="' + url.href + '">',
-      '<meta property="og:image" content="' + new URL('cover.png?v=2', url).href + '">',
+      '<meta property="og:image" content="' + new URL('cover.png?v=3', url).href + '">',
       '<meta name="twitter:card" content="summary_large_image">',
     ].join('\n'),
   )

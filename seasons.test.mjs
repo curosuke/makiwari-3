@@ -43,6 +43,7 @@ try {
     await view.goto(new URL('./preview.html', import.meta.url).href + '?skin=' + look)
     await $('loading').waitFor({ state: 'hidden' })
     assert.equal(await $('game').getAttribute('data-renderer'), gl ? 'webgl' : 'canvas')
+    assert.equal(await view.locator('#looks button[aria-pressed="true"]').getAttribute('data-look'), look)
     await view.evaluate(() => qa.freeze())
   }
   const show = async (kind, score = 12, phase = 'judge', age = 205, extra = {}) => {

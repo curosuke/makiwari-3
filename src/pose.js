@@ -62,7 +62,8 @@ export function pose(g, width, height, still, real = false) {
   const hold = p === 'title' ? 1 : p === 'ready' ? 1 - smooth(a / 500) : 0
   const space = smooth((width - 3.8) / 1.7)
   const axeX = real ? hold * space * 0.91 : 0
-  const axeDrop = real ? hold * (1 - space) * (1 - smooth((height - 4.9) / 1.5)) * 0.56 : 0
+  // 縦持ちのタイトルで斧の刃がロゴにかからないよう構えを低くする。開始時に元の位置へ戻す。
+  const axeDrop = real ? hold * (1 - space) * (1 - smooth((height - 6.3) / 1.5)) * 0.56 : 0
   const exit = flying
     ? smooth(a / 360)
     : foxMiss

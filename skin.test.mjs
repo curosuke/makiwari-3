@@ -23,23 +23,19 @@ page.on('console', (message) => {
 const find = (id) => page.locator('#' + id)
 const click = (id) => find(id).click()
 const phase = (mode) => page.locator('#game[data-mode="' + mode + '"]').waitFor()
+const choice = (skin) => page.locator('#looks button[data-look="' + skin + '"]')
 
 async function ready(skin, best, muted) {
   await find('loading').waitFor({ state: 'hidden' })
   await phase('title')
   assert.equal(await find('game').getAttribute('data-renderer'), gl ? 'webgl' : 'canvas')
   assert.equal(await find('game').getAttribute('data-skin'), skin)
+  assert.ok(await find('looks').isVisible())
+  assert.equal(await page.locator('#looks button[aria-pressed="true"]').getAttribute('data-look'), skin)
+  assert.equal(await page.locator('#looks button[aria-pressed="false"]').count(), 1)
+  assert.equal(await page.locator('dialog[open]').count(), 0)
   assert.equal(await find('record').innerText(), String(best))
   assert.equal(await find('audio').getAttribute('aria-label'), muted ? '音を出す' : '音を消す')
-}
-
-async function choose(from, to) {
-  await click('skin')
-  await find('skins').waitFor()
-  assert.equal(await page.locator('#looks [aria-pressed=true]').getAttribute('data-look'), from)
-  await page.locator('#looks img').evaluateAll((images) => Promise.all(images.map((image) => image.decode())))
-  await page.locator('#looks [data-look="' + to + '"]').click()
-  await find('skins').waitFor({ state: 'hidden' })
 }
 
 // WebGL の描画バッファはフレーム終了時に消えるので、表示面を撮って比較する。
@@ -84,6 +80,7 @@ async function play(skin, count, muted) {
     assert.equal(await find('score').textContent(), String(i + 1))
   }
   await phase('result')
+  assert.ok(await find('looks').isHidden())
   assert.equal(await find('total').innerText(), String(count))
   const sounds = (await page.evaluate(() => window.sampleStarts)) - before
   assert.ok(muted ? sounds === 0 : sounds > 0, 'ミュートと効果音の不一致 ' + skin)
@@ -117,9 +114,10 @@ try {
   const response = await page.goto(url)
   if (live) assert.equal(response.status(), 200)
   await ready('classic', 0, false)
+  assert.equal(await page.locator('#trail #looks, #trail [data-look], #skin, #skins').count(), 0)
   const classic = await play('classic', 1, false)
   await click('audio')
-  await choose('classic', 'real')
+  await choice('real').click()
   await ready('real', 1, true)
   const real = await sample()
   assert.ok(difference(classic, real) > 30, 'スキン切り替え後も同じ画面です')
@@ -127,7 +125,7 @@ try {
   await ready('real', 1, true)
   const restored = await play('real', 2, true)
   assert.ok(difference(real, restored) < 15, '再読み込みでスキンの表示が変わりました')
-  await choose('real', 'classic')
+  await choice('classic').press('Enter')
   await ready('classic', 2, true)
   assert.ok(difference(classic, await sample()) < 15, 'クラシックの表示が復元されません')
   await click('audio')

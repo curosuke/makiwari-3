@@ -49,8 +49,7 @@ try {
   }
   await part('title', 'log', 25)
   if (process.argv.includes('--skins')) {
-    await p.locator('#skin').click()
-    await p.locator('[data-look="real"]').click()
+    await p.locator('#looks button[data-look="real"]').click()
     await p.locator('#loading').waitFor({ state: 'hidden' })
     await part('title', 'log', 36)
     await part('ready', 'log', 19)
