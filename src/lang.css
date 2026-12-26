@@ -1,0 +1,214 @@
+/* Group the globe with the style switch in portrait and with the tools in landscape. */
+#game {
+  --globe: calc(var(--look-size) + 8px);
+}
+#language {
+  position: absolute;
+  top: var(--bar-top);
+  right: calc(var(--safe-x) + 3 * (var(--control) + var(--control-gap)));
+}
+#language svg {
+  width: 68%;
+  height: 68%;
+  stroke-width: 2.25;
+}
+@media (max-aspect-ratio: 13/10), (max-width: 500px) {
+  #looks {
+    left: calc(50% - (var(--look-width) + var(--globe) + 9px) / 2);
+    right: auto;
+    translate: none;
+  }
+  #language {
+    left: calc(50% + (var(--look-width) - var(--globe) + 9px) / 2);
+    width: var(--globe);
+    height: var(--globe);
+    top: calc(var(--bar-top) + 1px);
+  }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) and (min-width: 501px) and (max-width: 620px) {
+  #best {
+    gap: 0.16em;
+    padding-inline: 0.45em;
+  }
+}
+@media (max-aspect-ratio: 4/5), (max-width: 500px) {
+  #language {
+    top: calc(var(--bar-end) + 1px);
+  }
+}
+@media (min-aspect-ratio: 4/5) and (min-width: 501px) {
+  #language {
+    top: calc(var(--bar-top) + 1px);
+  }
+}
+@media (min-aspect-ratio: 13/10) and (min-width: 501px) {
+  #game #home h1 {
+    --edge: calc(var(--safe-x) + max(var(--look-width), 4 * var(--control) + 3 * var(--control-gap)) + 7px);
+    max-width: min(56vw, 100vw - 2 * var(--edge));
+  }
+  #looks {
+    left: var(--safe-x);
+  }
+  #language {
+    left: auto;
+    width: var(--control);
+    height: var(--control);
+    top: var(--bar-top);
+  }
+}
+#game #languages {
+  width: min(25em, 94vw);
+}
+#langList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em;
+}
+#langList button {
+  background: linear-gradient(#fffef0, #ffedc9);
+  border: 2px solid #ba8349;
+  border-radius: 1em;
+  box-shadow: 0 0.15em #985c29;
+  padding: 0.18em 0.25em;
+  min-height: max(44px, 3em);
+  font-size: 0.94em;
+  line-height: 1.22;
+}
+#langList button:last-child {
+  grid-column: 1 / -1;
+}
+#langList button[aria-pressed='true'] {
+  background: linear-gradient(#78bc3f, #448120);
+  border-color: #426a22;
+  box-shadow: 0 0.15em #305016;
+  color: white;
+  text-shadow: 0 1px 2px #233f0e;
+}
+#langList button[aria-pressed='true']::before {
+  content: '';
+  width: 0.6em;
+  height: 0.32em;
+  border: solid currentColor;
+  border-width: 0 0 0.17em 0.17em;
+  transform: translateY(-0.1em) rotate(-45deg);
+  margin-right: 0.44em;
+}
+#languages button:focus-visible {
+  outline: 3px solid #975020;
+  outline-offset: 2px;
+}
+@media (max-height: 480px) and (min-width: 521px) {
+  #game #languages {
+    width: min(34em, 94vw);
+  }
+  #langList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #langList button:last-child {
+    grid-column: auto;
+  }
+}
+#langHead {
+  font-family: inherit;
+  font-weight: 900;
+}
+:root:is(:lang(zh), :lang(ko)) :is(.primary, h2, #call, .lodgeHead h3) {
+  font-family: inherit;
+  font-weight: 900;
+}
+:lang(ko) {
+  word-break: keep-all;
+}
+html:lang(ko),
+#langList :lang(ko) {
+  font-family: Round, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+}
+html:lang(zh-CN),
+#langList :lang(zh-CN) {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+html:lang(zh-TW),
+#langList :lang(zh-TW) {
+  font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+:root:not(:lang(ja)) #looks button {
+  font-size: 0.92em;
+}
+:root:lang(de) #looks button {
+  font-size: 0.85em;
+}
+#looks span {
+  flex-shrink: 0;
+}
+#rulesList strong {
+  padding-right: 1.32em;
+  line-height: 1.2;
+}
+#nextBuild,
+#extra {
+  max-width: 94%;
+  white-space: normal;
+  width: max-content;
+}
+#rack span {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lodgeHead {
+  gap: 0.4em;
+}
+.lodgeHead h2 {
+  line-height: 1.16;
+}
+:root:not(:lang(ja)) #finale strong {
+  font-size: 1.6em;
+}
+:root:not(:lang(ja)) #sheet h2 {
+  font-size: min(1.8em, 7vw);
+}
+:root:not(:lang(ja)) #sheet[data-sheet='result'] :is(#shareOpen, #postRank, #back) {
+  font-size: 0.81em;
+  padding-inline: 0.7em;
+}
+:root:not(:lang(ja)) #sheet #guide {
+  line-height: 1.38;
+}
+:root:not(:lang(ja)) #sheet #guide p {
+  text-wrap: pretty;
+}
+:root:not(:lang(ja)) #party {
+  font-size: min(5.7vw, 5.8vh);
+}
+:root:not(:lang(ja)) #call {
+  font-size: min(10vw, 10vh);
+}
+:root:not(:lang(ja)) #tip {
+  max-width: 95vw;
+}
+@media (max-aspect-ratio: 4/5) {
+  :root:not(:lang(ja)) #trail button {
+    padding-inline: 0.66em;
+  }
+  :root:not(:lang(ja)) #trail {
+    font-size: clamp(11px, 3.46vw, 19px);
+  }
+  :root:lang(fr) #trail {
+    font-size: clamp(11px, 3.22vw, 19px);
+  }
+}
+@media (max-width: 560px) {
+  :root:not(:lang(ja)) #bestName {
+    display: none;
+  }
+  :root:not(:lang(ja)) #sheet[data-sheet='result'] #back {
+    display: flex;
+    margin: 0.8em auto 0;
+  }
+  :root:not(:lang(ja)) #sheet[data-sheet='result'] :is(#shareOpen, #postRank) {
+    font-size: 0.87em;
+  }
+  :root:not(:lang(ja)) #sheet[data-sheet='result'] #ok {
+    margin-top: 0.65em;
+  }
+}

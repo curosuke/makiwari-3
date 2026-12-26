@@ -33,7 +33,7 @@ async function checkDrawing(element) {
 
 async function run(touch) {
   const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 720 }
-  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch })
+  const page = await browser.newPage({ locale: 'ja-JP', viewport, hasTouch: touch, isMobile: touch })
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => {

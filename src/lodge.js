@@ -1,4 +1,6 @@
-import { village, tools, stoke, labels } from './forest.mjs'
+import { village, tools, stoke } from './forest.mjs'
+import { lang } from './i18n.mjs'
+import { v } from './lang-village.mjs'
 import { openRanking } from './ranking.js'
 
 const art = (s) =>
@@ -64,27 +66,27 @@ export function wireLodge($, g, p, landscape, real, choose, persist) {
     const [min, title] = village[p.level]
     const next = village[p.level + 1]
     $('villageHead').textContent = title
-    $('stock').textContent = '累計 ' + p.total.toLocaleString('ja-JP') + '本'
+    $('stock').textContent = v('total', p.total.toLocaleString(lang))
     $('nextBuild').textContent = next
-      ? next[1] + 'まで あと' + (next[0] - p.total) + '本'
-      : 'すべての施設が完成！'
+      ? v('next', next[1], next[0] - p.total)
+      : v('allBuilt')
     $('growth').firstChild.style.width = (next ? ((p.total - min) / (next[0] - min)) * 100 : 100) + '%'
     landscape.postcard($('vista'), real(), p)
     $('auto').checked = p.auto
     $('burn').disabled = p.total === p.fired || p.heat >= 100
     $('heat').firstChild.style.width = p.heat + '%'
     $('flame').style.opacity = p.heat ? 0.4 + p.heat * 0.006 : 0
-    $('woodStock').textContent = '薪 ' + (p.total - p.fired) + '本　暖かさ ' + p.heat + '%'
-    $('goldCount').textContent = '黄金の薪 ' + p.gold + '本'
+    $('woodStock').textContent = v('woodStock', p.total - p.fired, p.heat)
+    $('goldCount').textContent = v('goldCount', p.gold)
     for (const btn of $('rack').children) {
       const tool = tools.find((t) => t[0] === btn.dataset.axe)
       btn.classList.toggle('locked', !tool[3](p))
       btn.setAttribute('aria-pressed', String(tool[0] === p.axe))
-      btn.setAttribute('aria-label', tool[1] + (tool[3](p) ? '' : '　未獲得 ' + tool[2]))
+      btn.setAttribute('aria-label', tool[3](p) ? tool[1] : v('locked', tool[1], tool[2]))
     }
   }
   $('village').onclick = () => {
-    $('toolHint').textContent = '斧を選ぶと、装備や獲得条件を確認できます。'
+    $('toolHint').textContent = v('hint')
     view()
     activate('lodge')
   }
@@ -97,21 +99,23 @@ export function wireLodge($, g, p, landscape, real, choose, persist) {
   }
   $('burn').onclick = () => {
     const used = stoke(p, 5)
-    $('toolHint').textContent = used + '本の薪をくべました。'
+    $('toolHint').textContent = v('burnt', used)
     view()
     persist()
   }
   for (const [id, name, unlock, available] of tools) {
     const btn = document.createElement('button')
     btn.dataset.axe = id
-    btn.innerHTML = implement(id) + '<span>' + name + '</span>'
+    btn.title = name
+    btn.innerHTML = implement(id) + '<span></span>'
+    btn.querySelector('span').textContent = id === 'katana' ? name : v('short_' + id)
     btn.onclick = () => {
       if (!available(p)) {
-        $('toolHint').textContent = name + 'の獲得条件　' + unlock
+        $('toolHint').textContent = v('requirement', name, unlock)
         return
       }
       p.axe = g.axe = id
-      $('toolHint').textContent = name + 'を装備しました。'
+      $('toolHint').textContent = v('equipped', name)
       view()
       persist()
     }
@@ -124,35 +128,24 @@ export function announce(g) {
   if (rule === 'classic') return ''
   if (phase === 'festival')
     return score === 1000
-      ? '千本の旅、完走！'
+      ? v('journey')
       : rule === 'daily'
-        ? '今日の100本、完走！'
-        : ['森の朝', '夕暮れの山小屋', '星空と焚き火', '雪の湖畔', '桜の季節', '御神木の森'][
-            (score / 100) % 5 || 5
-          ]
-  if (rule === 'zen') return score < 1 && phase === 'judge' ? '好きなときにタップ。終了は右上から' : ''
+        ? v('daily')
+        : v('stage' + ((score / 100) % 5 || 5))
+  if (rule === 'zen') return score < 1 && phase === 'judge' ? v('zen') : ''
   if (phase === 'hit') {
-    if (kind === 'gold') return '黄金の薪を獲得！'
-    if (g.perfect) return '会心の一撃！'
-    if (kind === 'crate' || kind === 'nested') return '中身に注意！'
-    if (kind === 'sacred') return '御神木、真っ二つ！'
+    if (kind === 'gold') return v('gotGold')
+    if (g.perfect) return v('perfect')
+    if (kind === 'crate' || kind === 'nested') return v('inside')
+    if (kind === 'sacred') return v('split')
   }
   if (phase === 'dent' || phase === 'judge') {
     if (kind === 'giant' || kind === 'sacred')
-      return (kind === 'giant' ? '巨大薪' : '御神木') + '　あと' + g.remaining + '打！'
-    if (kind === 'gold') return '黄金の薪！'
-    if (score < 3) return '薪はタップ　ぬいぐるみは待つ'
-    if (score < 18 && !g.sizeLevel)
-      return (
-        {
-          blue: 'ぬいぐるみは待とう',
-          crate: '割ったら中身を見極めよう',
-          nested: '割るたびに中身が変わる！',
-          costume: '木目があれば薪！',
-          fake: '縫い目はぬいぐるみ！',
-          fox: 'キツネは見送ろう',
-        }[kind] || ''
-      )
+      return v('remaining', v(kind), g.remaining)
+    if (kind === 'gold') return v('goldLog')
+    if (score < 3) return v('intro')
+    if (score < 18 && !g.sizeLevel && ['blue', 'crate', 'nested', 'costume', 'fake', 'fox'].includes(kind))
+      return v(kind)
   }
 
   return ''

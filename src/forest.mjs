@@ -1,5 +1,6 @@
 import { Run, isWood, windowFor } from './game.mjs'
-export const labels = { three: '薪割り３', classic: 'クラシック', daily: '今日の100本', zen: '無心モード' }
+import { v } from './lang-village.mjs'
+export { modes as labels } from './i18n.mjs'
 export const dayKey = (date = Date.now()) => new Date(+date + 9 * 3600000).toISOString().slice(0, 10)
 export const bestKey = (rule, day) =>
   rule === 'classic' ? 'best' : rule === 'daily' ? 'daily.' + day : 'best.' + rule
@@ -12,21 +13,21 @@ export function dailyRandom(day) {
     return seed / 4294967296
   }
 }
-export const village = [
-  [0, '空き地'],
-  [10, '山小屋'],
-  [50, '製材所'],
-  [150, '温泉宿'],
-  [400, '集落'],
-  [1000, '大きな街'],
-]
-export const tools = [
-  ['basic', '山の斧', '最初の一本', () => true],
-  ['stone', '石斧', '累計 15本', (p) => p.total >= 15],
-  ['katana', '日本刀', '累計 75本', (p) => p.total >= 75],
-  ['gold', '黄金の斧', '黄金の薪 3本', (p) => p.gold >= 3],
-  ['legend', '伝説の斧', '一度に 1,000本', (p) => p.ending],
-]
+export const village = /* @__PURE__ */ (() => [
+  [0, v('clearing')],
+  [10, v('cabin')],
+  [50, v('mill')],
+  [150, v('inn')],
+  [400, v('hamlet')],
+  [1000, v('town')],
+])()
+export const tools = /* @__PURE__ */ (() => [
+  ['basic', v('basic'), v('starter'), () => true],
+  ['stone', v('stone'), v('total', 15), (p) => p.total >= 15],
+  ['katana', v('katana'), v('total', 75), (p) => p.total >= 75],
+  ['gold', v('gold'), v('goldCount', 3), (p) => p.gold >= 3],
+  ['legend', v('legend'), v('oneRun'), (p) => p.ending],
+])()
 const number = (v) => (Number.isSafeInteger(v) && v > 0 ? Math.min(v, 1e9) : 0)
 export function progress(raw) {
   let obj
@@ -63,9 +64,9 @@ export function harvest(p, g) {
   if (p.auto && p.heat <= 94) stoke(p, 1)
   if (g.kind === 'gold') p.gold++
   if (g.score === 1000) p.ending = true
-  if (village[p.level + 1]?.[0] <= p.total) notices.push(village[++p.level][1] + 'が完成！')
+  if (village[p.level + 1]?.[0] <= p.total) notices.push(v('built', village[++p.level][1]))
   tools.forEach((t, i) => {
-    if (!before[i] && t[3](p)) notices.push(t[1] + 'を獲得！')
+    if (!before[i] && t[3](p)) notices.push(v('earned', t[1]))
   })
   return notices
 }

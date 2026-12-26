@@ -1,3 +1,5 @@
+import { gameTitle, lang } from './i18n.mjs'
+import { localize, tr } from './lang-ui.mjs'
 import { clamp } from './game.mjs'
 import { ForestRun, labels, progress, dayKey, bestKey, harvest, band } from './forest.mjs'
 import { createLandscape } from './landscape.js'
@@ -25,6 +27,7 @@ const save = (key, value) => {
     localStorage.setItem('maki3.' + key, value)
   } catch {}
 }
+localize($)
 const land = createLandscape($('game'))
 const home = progress(load('village'))
 const persist = () => save('village', JSON.stringify(home))
@@ -76,7 +79,7 @@ async function showSkin() {
     background.decode().catch(() => {}),
     title($('logo'), real).catch(() => {
       const logo = $('logo')
-      if (!logo.hidden) logo.parentElement.append('薪割り３')
+      if (!logo.hidden) logo.parentElement.append(gameTitle)
       logo.hidden = true
     }),
   ])
@@ -88,7 +91,7 @@ async function changeSkin(look) {
   const looks = $('looks')
   looks.setAttribute('aria-busy', 'true')
   loader.classList.add('switching')
-  loader.textContent = 'スキンを切り替えています…'
+  loader.textContent = tr('switching')
   loader.hidden = false
   try {
     $('play').removeEventListener('webglcontextlost', recover)
@@ -125,7 +128,7 @@ async function changeSkin(look) {
 }
 function soundLabel() {
   $('audio').classList.toggle('silent', silent)
-  $('audio').ariaLabel = $('audio').title = silent ? '音を出す' : '音を消す'
+  $('audio').ariaLabel = $('audio').title = silent ? tr('audioOn') : tr('audioOff')
 }
 function refresh() {
   $('game').dataset.mode = g.phase
@@ -144,7 +147,7 @@ function refresh() {
   $('goal').hidden = g.rule !== 'daily'
   if (g.phase === 'festival') $('number').textContent = g.score
   $('call').textContent =
-    { ready: 'よーい！', miss: g.miss === 'late' ? '時間切れ！' : 'おっと！', fly: 'セーフ！' }[g.phase] || ''
+    { ready: tr('ready'), miss: g.miss === 'late' ? tr('late') : tr('oops'), fly: tr('safe') }[g.phase] || ''
   $('tip').hidden =
     g.rule !== 'classic' || g.score > 2 || !['feed', 'judge', 'swing', 'hit'].includes(g.phase)
   $('meter').style.visibility =
@@ -194,66 +197,67 @@ function menu(kind) {
   g.paused = true
   panel.dataset.sheet = kind
   $('heading').textContent = {
-    help: 'あそび方',
-    pause: 'ひと休み',
+    help: lang === 'ja' ? 'あそび方' : tr('help'),
+    pause: tr('paused'),
     result: g.complete
       ? g.rule === 'daily'
-        ? '100本完走！'
-        : 'おつかれさま！'
+        ? tr('complete')
+        : tr('done')
       : g.score > previous
-        ? '新記録！'
-        : '今回の記録',
+        ? tr('record')
+        : tr('result'),
   }[kind]
   $('postRank').hidden = kind !== 'result' || g.rule === 'zen' || g.score === 0
   $('finishZen').hidden = kind !== 'pause' || g.rule !== 'zen'
   $('specialGuide').hidden = g.rule === 'classic'
   $('moreGuide').hidden = g.rule === 'classic' || g.rule === 'zen'
   $('guideExtra').hidden = true
-  $('moreGuide').textContent = '特別な薪の見本'
+  $('moreGuide').textContent = tr('examples')
   $('guide').classList.remove('showExtra')
-  $('specialGuide').textContent =
-    g.rule === 'zen'
-      ? '無心モードは薪だけ。時間制限はありません。右上の一時停止から終了できます。'
-      : '縫い目とキツネは見送ります。緑のフードでも顔が木なら薪です。錠前や模様のついた薪は、中身を見てから次の一打を。赤い輪の巨大薪は3打、御神木は5打。残り時間の白い線が金の帯に入ると会心です。'
+  $('specialGuide').textContent = g.rule === 'zen' ? tr('zenHelp') : tr('special') + ' ' + tr('perfect')
   $('guide').classList.toggle('calm', g.rule === 'zen')
   $('results').hidden = kind !== 'result'
   $('shareOpen').hidden = kind !== 'result'
   $('guide').hidden = kind !== 'help'
   $('back').hidden = kind === 'help'
-  $('ok').textContent = { help: 'わかった', pause: 'つづける', result: 'もう一度' }[kind]
+  $('ok').textContent = { help: tr('ok'), pause: tr('resume'), result: tr('retry') }[kind]
   if (kind === 'result') {
     $('reason').textContent = g.complete
       ? labels[g.rule]
       : g.kind === 'fox'
-        ? 'キツネは見送ろう！'
+        ? tr('missFox')
         : g.miss === 'plush'
-          ? 'ぬいぐるみを割っちゃった！'
+          ? tr('plush')
           : g.kind.startsWith('wood')
-            ? '木彫りも薪！ 次は割ろう。'
-            : '時間切れ！'
+            ? tr('missedWood')
+            : tr('late')
     $('total').textContent = g.score
+    const div = lang === 'ja' ? '　／　' : ' · '
+    const between = lang === 'ja' ? '　' : ' · '
+    const time = (ms) =>
+      (ms / 1000).toLocaleString(lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
     $('details').textContent =
-      (g.rule === 'zen' ? '' : '見送り ' + g.saved + ' 回　／　') + 'ベスト ' + best + ' 本'
+      (g.rule === 'zen' ? '' : tr('saved', g.saved) + div) +
+      tr('best') +
+      ' ' +
+      best +
+      (lang === 'ja' ? ' ' : '') +
+      tr('unit')
     $('prizes').hidden = g.rule === 'classic'
-    const daily =
-      g.rule === 'daily'
-        ? '今日の100本　' +
-          g.day +
-          '\n反応合計 ' +
-          (g.ms / 1000).toFixed(3) +
-          '秒' +
-          (best === g.score && best
-            ? '（最速 ' + (Number(load(bestKey(g.rule, g.day) + '.ms')) / 1000).toFixed(3) + '秒）'
-            : '') +
-          '\n'
-        : ''
-    $('prizes').textContent =
-      daily +
-      (g.rule === 'zen' ? '' : '会心 ' + g.critical + '回　') +
-      '村の累計 ' +
-      home.total.toLocaleString('ja-JP') +
-      '本' +
-      (g.honors.length ? '\n' + g.honors.join('　') : '')
+    const prizes = []
+    if (g.rule === 'daily') {
+      prizes.push(labels.daily + between + g.day)
+      let reaction = tr('reaction', time(g.ms))
+      if (best === g.score && best)
+        reaction += ' (' + tr('fastest', time(Number(load(bestKey(g.rule, g.day) + '.ms')))) + ')'
+      prizes.push(reaction)
+    }
+    prizes.push(
+      (g.rule === 'zen' ? '' : tr('critical', g.critical) + between) +
+        tr('villageTotal', home.total.toLocaleString(lang)),
+    )
+    if (g.honors.length) prizes.push(g.honors.join(between))
+    $('prizes').textContent = prizes.join('\n')
   }
   panel.showModal()
   panel.scrollTop = 0
@@ -293,9 +297,7 @@ async function start() {
       runRanking = await beginRanking(g.rule, experienced, controller.signal)
     } catch {
       runRanking = {
-        error: controller.signal.aborted
-          ? '全国順位の準備をスキップしたため、この記録は登録できません。'
-          : '開始時に接続できなかったため、この記録は登録できません。',
+        error: controller.signal.aborted ? tr('skipped') : tr('offline'),
       }
     } finally {
       waiting.close()
@@ -392,12 +394,12 @@ function wire() {
   bind('moreGuide', () => {
     if (!$('examples').children.length) {
       for (const [object, label] of [
-        ['costume', '木の顔は割る'],
-        ['fake', '縫い目は待つ'],
-        ['fox', 'キツネは待つ'],
-        ['giant', '巨大薪は3打'],
-        ['crate', '中身を確認'],
-        ['nested', '次々に出現'],
+        ['costume', tr('costume')],
+        ['fake', tr('fake')],
+        ['fox', tr('fox')],
+        ['giant', tr('giant')],
+        ['crate', tr('crate')],
+        ['nested', tr('nested')],
       ]) {
         const item = document.createElement('div')
         const icon = document.createElement('img')
@@ -411,7 +413,7 @@ function wire() {
     const more = $('guideExtra').hidden
     $('guideExtra').hidden = !more
     $('guide').classList.toggle('showExtra', more)
-    $('moreGuide').textContent = more ? '基本に戻る' : '特別な薪の見本'
+    $('moreGuide').textContent = more ? tr('basics') : tr('examples')
     panel.scrollTop = 0
   })
   bind('help', () => {
@@ -435,7 +437,7 @@ function wire() {
   $('full').hidden = !document.fullscreenEnabled
   document.addEventListener('fullscreenchange', () => {
     const full = !!document.fullscreenElement
-    $('full').title = $('full').ariaLabel = full ? '全画面を終了' : '全画面'
+    $('full').title = $('full').ariaLabel = full ? tr('exitFull') : tr('full')
     $('full')
       .querySelector('path')
       .setAttribute(
@@ -537,7 +539,7 @@ async function recover(err) {
   $('game').dataset.renderer = 'switching'
   ready = false
   const loader = $('loading')
-  loader.textContent = '軽量表示に切り替えています…'
+  loader.textContent = tr('lite')
   loader.hidden = false
   console.warn('軽量表示に切り替えます', err)
   try {
@@ -556,10 +558,12 @@ function fail(err) {
   console.error(err)
   const loader = $('loading')
   loader.hidden = false
-  loader.textContent = 'ゲームの準備に失敗しました。'
+  loader.textContent = tr('failed')
   const retry = document.createElement('a')
-  retry.href = '?lite=1'
-  retry.textContent = '軽量表示で再読み込み'
+  const url = new URL(location.href)
+  url.searchParams.set('lite', '1')
+  retry.href = url.href
+  retry.textContent = tr('reload')
   loader.append(retry)
 }
 async function init() {

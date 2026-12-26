@@ -1,3 +1,4 @@
+import { namePattern } from '../src/nickname.mjs'
 import { replay } from '../src/replay.mjs'
 import { dayKey } from '../src/forest.mjs'
 import { register, scores } from './standings.mjs'
@@ -6,7 +7,6 @@ const HOST = 'curosuke.github.io'
 const ORIGIN = 'https://' + HOST
 const TTL = 4 * 3600000
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
-const namePattern = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々A-Za-z0-9 _-]{1,12}$/u
 const headers = {
   'Access-Control-Allow-Origin': ORIGIN,
   'Cache-Control': 'no-store',

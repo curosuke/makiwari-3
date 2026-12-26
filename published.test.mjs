@@ -28,6 +28,7 @@ const browser = await chromium.launch({
 })
 try {
   const p = await browser.newPage({
+    locale: 'ja-JP',
     viewport: { width: 390, height: 648 },
     hasTouch: true,
     isMobile: true,
@@ -94,6 +95,20 @@ try {
   await ready()
   assert.equal(await item('game').getAttribute('data-skin'), 'real')
   assert.equal(await selected(), 'real')
+  await item('language').tap()
+  await snap('languages')
+  await Promise.all([
+    p.waitForURL((url) => url.searchParams.get('lang') === 'en'),
+    p.locator('#langList [data-lang="en"]').tap(),
+  ])
+  await ready()
+  assert.equal(await p.title(), 'Log Splitter 3')
+  assert.equal(await item('start').innerText(), 'Play')
+  assert.equal(await selected(), 'real')
+  assert.equal(await item('record').textContent(), '1')
+  assert.ok(await item('logo').isVisible())
+  await snap('english')
+  console.log('英語切替・ロゴ表示・スキンと得点保持 OK')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

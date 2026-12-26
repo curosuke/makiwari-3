@@ -13,7 +13,7 @@ const browser = await chromium.launch({
 const url = pathToFileURL(release ? 'dist/index.html' : 'preview.html').href
 const errors = []
 async function make(width, height, touch = false) {
-  const p = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+  const p = await browser.newPage({ locale: 'ja-JP', viewport: { width, height }, hasTouch: touch, isMobile: touch })
   p.setDefaultTimeout(20000)
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {

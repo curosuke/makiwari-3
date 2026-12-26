@@ -1,23 +1,25 @@
 import { API_ORIGIN, TURNSTILE_SITEKEY } from './rank-config.mjs'
 import { seeded } from './replay.mjs'
+import { t } from './lang-rank.mjs'
 
-const offline = 'オフライン版では全国順位を利用できません。公開版で挑戦してください。'
-const errors = {
-  busy: 'アクセスが集中しています。少し待ってからお試しください。',
-  name: 'ニックネームを確認してください。',
-  invalid: '登録情報を確認できません。ページを更新して再挑戦してください。',
-  events: 'プレイ内容を確認できないため、この記録は登録できません。',
-  timing: 'プレイ時間を確認できません。少し待ってからお試しください。',
-  used: 'このプレイの記録はすでに登録されています。',
-  expired: '登録期限を過ぎました。もう一度プレイしてください。',
-  day: '日付が変わったため、前日の記録は登録できません。',
-  turnstile: '認証を確認できませんでした。再度お試しください。',
-  unavailable: '全国順位に接続できません。時間をおいてお試しください。',
-}
+// ブラウザ由来の例外と区別し、表示できるエラーを辞書の文言だけに限定する。
+export class RankingError extends Error {}
+const errors = new Set([
+  'busy',
+  'name',
+  'invalid',
+  'events',
+  'timing',
+  'used',
+  'expired',
+  'day',
+  'turnstile',
+  'unavailable',
+])
 
 export function rankingUnavailable() {
-  if (location.origin !== 'https://curosuke.github.io') return offline
-  return API_ORIGIN && TURNSTILE_SITEKEY ? '' : '全国順位は準備中です。'
+  if (location.origin !== 'https://curosuke.github.io') return t('offline')
+  return API_ORIGIN && TURNSTILE_SITEKEY ? '' : t('preparing')
 }
 
 let visitor
@@ -50,7 +52,7 @@ function playerId() {
 // API に Cookie や閲覧元の URL は送らない。リクエスト本体の形式は API 側で検証する。
 async function request(path, data, signal, timeout = 5000) {
   const unavailable = rankingUnavailable()
-  if (unavailable) throw Error(unavailable)
+  if (unavailable) throw new RankingError(unavailable)
   const controller = new AbortController()
   const abort = () => controller.abort()
   const timer = setTimeout(abort, timeout)
@@ -70,15 +72,15 @@ async function request(path, data, signal, timeout = 5000) {
     })
     result = await response.json()
   } catch {
-    throw Error(errors.unavailable)
+    throw new RankingError(t('unavailable'))
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', abort)
   }
-  if (response.status === 429) throw Error(errors.busy)
+  if (response.status === 429) throw new RankingError(t('busy'))
   if (!response.ok || !result || result.error) {
-    const code = Object.prototype.hasOwnProperty.call(errors, result?.error) ? result.error : 'unavailable'
-    const error = Error(errors[code])
+    const code = errors.has(result?.error) ? result.error : 'unavailable'
+    const error = new RankingError(t(code))
     error.final = ['used', 'expired', 'day', 'events'].includes(code)
     throw error
   }
@@ -87,7 +89,7 @@ async function request(path, data, signal, timeout = 5000) {
 
 export async function fetchScores(tab, signal) {
   const result = await request('board', { tab }, signal)
-  if (!Array.isArray(result.rows)) throw Error(errors.unavailable)
+  if (!Array.isArray(result.rows)) throw new RankingError(t('unavailable'))
   return result
 }
 
@@ -105,18 +107,18 @@ export async function beginRanking(rule, experienced, signal) {
     ticket.rule !== rule ||
     ticket.experienced !== experienced
   )
-    throw Error(errors.unavailable)
+    throw new RankingError(t('unavailable'))
   const events = []
   return {
     day,
     source: seeded(seed),
     events,
     async submit(name, token) {
-      if (!events.length || events.length > 10000) throw Error(errors.events)
+      if (!events.length || events.length > 10000) throw new RankingError(t('events'))
       // 本数・会心数は送らず、サーバー側で同じ出現順と操作から再計算する。
       const receipt = await request('finish', { key, name, events, token }, null, 12000)
       if (!Number.isSafeInteger(receipt.rank) || receipt.rank < 1 || !Number.isSafeInteger(receipt.best))
-        throw Error(errors.unavailable)
+        throw new RankingError(t('unavailable'))
       return receipt
     },
   }

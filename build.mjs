@@ -41,7 +41,8 @@ let html = source('src/index.html'),
     source('src/share.css') +
     source('src/skin.css') +
     source('src/forest.css') +
-    source('src/ranking.css')
+    source('src/ranking.css') +
+    source('src/lang.css')
 const ui =
   html +
   source('src/app.js') +
@@ -50,6 +51,9 @@ const ui =
   source('src/lodge.js') +
   source('src/rank.mjs') +
   source('src/ranking.js') +
+  ['i18n.mjs', 'lang-ui.mjs', 'lang-village.mjs', 'lang-rank.mjs']
+    .map((file) => source('src/' + file))
+    .join('') +
   '0123456789'
 function faces(id, weight, words, name) {
   let matches = ''
@@ -84,12 +88,22 @@ function faces(id, weight, words, name) {
 css += faces(
   'dela-gothic-one',
   400,
-  '薪割り３0123456789本スタートもう一度あそび方ひと休み記録発表再開終了新今回の達成',
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÑñÛûÄä薪割り３0123456789本スタートもう一度あそび方ひと休み記録発表再開終了新今回の達成',
   'Dela',
 )
 css += faces('m-plus-rounded-1c', 900, ui, 'Round')
 css += faces('m-plus-rounded-1c', 800, '薪割り', 'Round')
-const license = ['three', '@fontsource/dela-gothic-one', '@fontsource/m-plus-rounded-1c']
+css += faces('noto-sans-sc', 900, '劈柴达人', 'NotoSC')
+css += faces('noto-sans-tc', 900, '劈柴達人', 'NotoTC')
+css += faces('noto-sans-kr', 900, '장작패기', 'NotoKR')
+const license = [
+  'three',
+  '@fontsource/noto-sans-sc',
+  '@fontsource/noto-sans-tc',
+  '@fontsource/noto-sans-kr',
+  '@fontsource/dela-gothic-one',
+  '@fontsource/m-plus-rounded-1c',
+]
   .map((d) => d + '\n' + source('node_modules/' + d + '/LICENSE'))
   .join('\n\n')
 if (publicURL) {
@@ -100,7 +114,7 @@ if (publicURL) {
     '<!--PUBLIC_META-->',
     [
       '<meta property="og:url" content="' + url.href + '">',
-      '<meta property="og:image" content="' + new URL('cover.png?v=3', url).href + '">',
+      '<meta property="og:image" content="' + new URL('cover.png?v=4', url).href + '">',
       '<meta name="twitter:card" content="summary_large_image">',
     ].join('\n'),
   )

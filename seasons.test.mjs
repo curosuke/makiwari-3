@@ -15,6 +15,7 @@ const browser = await chromium.launch({
 const errors = []
 try {
   const view = await browser.newPage({
+    locale: 'ja-JP',
     viewport: { width: 390, height: 648 },
     isMobile: true,
     hasTouch: true,

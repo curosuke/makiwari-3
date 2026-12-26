@@ -14,7 +14,7 @@ const browser = await chromium.launch({
     ...(gl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-webgl']),
   ],
 })
-const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
+const page = await browser.newPage({ locale: 'ja-JP', viewport: { width: 960, height: 540 } })
 const errors = []
 page.on('pageerror', (error) => errors.push(error.message))
 page.on('console', (message) => {

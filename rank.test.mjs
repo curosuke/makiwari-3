@@ -68,6 +68,16 @@ test('登録はサーバー計算、公開一覧に秘密の発行券やプレ�
   assert.deepEqual(publicBoard, { status: 200, rows: [{ ...row, mine: false }], rank: null, best: 0 })
 })
 
+test('韓国語・中国語・アクセント付きの名前を登録でき、不可視のハングル文字は拒否する', async (t) => {
+  const { start, finish } = client(t)
+  const ticket = await start()
+  for (const name of ['\u3164', 'a\u115F', '\u1160', '\uFFA0'])
+    assert.equal((await finish(ticket, [100], { name })).status, 400)
+  const result = await finish(ticket, [100], { name: '마루 森 林 Éñä' })
+  assert.equal(result.status, 200)
+  assert.equal(result.rows[0].name, '마루 森 林 Éñä')
+})
+
 test('同一内容なら再送でき、別内容・別端末の送信は受理しない', async (t) => {
   const { start, finish, board } = client(t)
   const ticket = await start()

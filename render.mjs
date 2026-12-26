@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
 })
 try {
-  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const p = await browser.newPage({ locale: 'ja-JP', viewport: { width: 1280, height: 720 } })
   p.on('pageerror', (e) => console.error(e))
   p.setDefaultTimeout(100000)
   await p.goto(pathToFileURL('preview.html').href, { waitUntil: 'domcontentloaded' })

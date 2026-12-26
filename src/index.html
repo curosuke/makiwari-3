@@ -28,6 +28,7 @@
 </nav>
 </header>
 <section id="home">
+<button type="button" id="language" class="round" aria-label="言語" aria-haspopup="dialog" aria-controls="languages"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16H29M6 8Q16 12 26 8M6 24Q16 20 26 24"/></svg></button>
 <h1 aria-label="薪割り３"><canvas id="logo" width="2100" height="544"></canvas></h1>
 <div id="looks" role="group" aria-label="スキン切り替え">
   <button type="button" data-look="classic" aria-pressed="true" title="クラシックスキン"><span><img alt="" draggable="false" src="DEFAULTLOOK"></span>クラシック</button>
@@ -42,6 +43,11 @@
   </div>
 </div>
 </section>
+<dialog id="languages" class="paperBox" aria-labelledby="langHead">
+  <h2 id="langHead">言語</h2>
+  <div id="langList"></div>
+  <button id="langClose" class="closePaper">閉じる</button>
+</dialog>
 <dialog id="rulePicker" class="paperBox" aria-labelledby="rulesHead">
   <h2 id="rulesHead">モードを選ぶ</h2>
   <div id="rulesList">
@@ -105,7 +111,7 @@
 <output id="shareStatus" aria-live="polite"></output>
 <button id="shareClose">閉じる</button>
 </dialog>
-<div id="loading">準備中…</div>
+<div id="loading" role="status"></div>
 </main>
 <!--LICENSE-->
 <script>/*CODE*/</script>

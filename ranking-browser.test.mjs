@@ -69,6 +69,7 @@ test('スマホでプレイ、ニックネーム登録、再表示、通信障�
   let widgets = 0
   async function device(width, height, skin, rule) {
     const page = await browser.newPage({
+      locale: 'ja-JP',
       viewport: { width, height },
       isMobile: true,
       hasTouch: true,

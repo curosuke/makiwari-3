@@ -1,7 +1,53 @@
+import { gameTitle, lang } from './i18n.mjs'
+
+const face = { 'zh-CN': 'NotoSC', 'zh-TW': 'NotoTC', ko: 'NotoKR' }[lang]
+const titleText = gameTitle.slice(0, -1).trim()
+const titleFont = face ? '900 160px ' + face : '400 160px Dela'
+
+// 欧文は小文字の高さを揃え、ñ・û・ä の記号と g・p の下端を弧から自然に出す。
+function lettering(c) {
+  c.font = titleFont
+  const xHeight = !face && c.measureText('x')
+  const glyphs = Array.from(titleText, (letter, i) => {
+    if (letter === ' ') return { width: 23 }
+    const m = c.measureText(letter)
+    const { actualBoundingBoxAscent: top, actualBoundingBoxDescent: bottom } = xHeight || m
+    const left = m.actualBoundingBoxLeft
+    const right = m.actualBoundingBoxRight
+    const initial = !face && (!i || titleText[i - 1] === ' ')
+    const height = face ? 152 : titleText.length > 9 ? 76 : 92
+    const sy = (height / (top + bottom)) * (initial ? 1.1 : 1)
+    const sx = sy * (initial ? 1.08 : 1)
+    return {
+      letter,
+      width: (right + left) * sx,
+      sy,
+      sx,
+      initial,
+      dx: (left - right) / 2,
+      dy: (top - bottom) / 2,
+    }
+  })
+  const gap = face ? 13 : 9
+  const fit = (566 - gap * (glyphs.length - 1)) / glyphs.reduce((sum, g) => sum + g.width, 0)
+  let x = 124
+  const row = []
+  for (const g of glyphs) {
+    const center = x + (g.width * fit) / 2
+    const t = (center - 407) / 283
+    const y = (face ? 111 : g.initial ? 121 : 125) + 25 * t * t
+    if (g.letter) row.push([g.letter, center, y, 160, 0.14 * t, g.sy, g.sx * fit, g.dx, g.dy])
+    x += g.width * fit + gap
+  }
+  return row
+}
+
 export async function title(canvas, real = false) {
   if (document.fonts)
     await Promise.allSettled([
-      document.fonts.load('800 144px Round', '薪割り'),
+      lang === 'ja'
+        ? document.fonts.load('800 144px Round', '薪割り')
+        : document.fonts.load(titleFont, titleText),
       document.fonts.load('400 160px Dela', '３'),
     ])
   const c = canvas.getContext('2d')
@@ -15,27 +61,38 @@ export async function title(canvas, real = false) {
     'M-55 -48Q-54 -63 -37 -62Q-22 -61 -23 -47L-26 -5Q-26 14 -43 13Q-58 12 -58 -4Z M13 -51Q12 -68 30 -67Q47 -67 48 -50C53 19 39 42 -6 60Q-26 67 -33 51Q-38 38 -25 31C10 17 18 3 13 -51Z',
   )
   const ink = real ? '#22160d' : '#4a200f'
-  const characters = [
-    ['薪', 254, 130, 188, -0.093, 1.02],
-    ['割', 439, 117, 181, -0.025, 1.04],
-    ['り', 601, 126, 158, 0.047, 1.06],
-    ['３', 784, 132, 216, 0.093, 1.08],
-  ]
+  const characters =
+    lang === 'ja'
+      ? [
+          ['薪', 254, 130, 188, -0.093, 1.02],
+          ['割', 439, 117, 181, -0.025, 1.04],
+          ['り', 601, 126, 158, 0.047, 1.06],
+        ]
+      : lettering(c)
+  characters.push(['３', lang === 'ja' ? 784 : 807, 132, 216, 0.093, 1.08])
   function layer(y, stroke, col) {
-    for (const [letter, x, top, size, angle, sy] of characters) {
+    for (const [letter, x, top, size, angle, sy, sx, dx = 0, dy = 0] of characters) {
       c.save()
       c.translate(x, top + y)
       c.rotate(angle)
-      c.scale(letter === 'り' ? 1.12 : 1, sy)
-      c.font = letter === '３' ? '400 ' + size + 'px Dela' : '800 ' + size + 'px Round'
+      c.scale(sx ?? (letter === 'り' ? 1.12 : 1), sy)
+      c.font = sx ? titleFont : letter === '３' ? '400 ' + size + 'px Dela' : '800 ' + size + 'px Round'
+      const latin = sx && !face
       if (stroke) {
-        c.lineWidth = stroke
+        c.lineWidth = latin ? stroke * 1.05 : stroke
         c.strokeStyle = col
         if (letter === 'り') c.stroke(kana)
-        else c.strokeText(letter, 0, 0)
+        else if (latin) {
+          // 長い綴りでも左右の輪郭が縦の輪郭と同じ太さに見えるように補う。
+          const shift = stroke * Math.max(0, 1 / sx - 1) * 0.42
+          c.strokeText(letter, dx - shift, dy)
+          c.strokeText(letter, dx + shift, dy)
+        } else c.strokeText(letter, dx, dy)
       }
       if (!stroke) {
-        const grad = c.createLinearGradient(0, -size * 0.39, 0, size * 0.33)
+        const grad = latin
+          ? c.createLinearGradient(0, -46, 0, 45)
+          : c.createLinearGradient(0, -size * 0.39, 0, size * 0.33)
         const colors = real
           ? letter === '３'
             ? ['#fff2bf', '#e5c585', '#daac65', '#ab7743']
@@ -46,14 +103,14 @@ export async function title(canvas, real = false) {
         colors.forEach((v, i) => grad.addColorStop([0, 0.53, 0.55, 1][i], v))
         c.fillStyle = grad
         if (letter === 'り') c.fill(kana)
-        else c.fillText(letter, 0, 0)
+        else c.fillText(letter, dx, dy)
       }
       c.restore()
     }
   }
   function ray(x, y, angle, len) {
     c.save()
-    c.translate(x, y)
+    c.translate(x + (lang === 'ja' ? 0 : x > 500 ? 30 : -30), y)
     c.rotate(angle)
     c.beginPath()
     c.moveTo(0, 0)
@@ -105,6 +162,7 @@ export async function title(canvas, real = false) {
     c.restore()
   }
   if (real) return
-  leaf(168, 88, -1.29, 0.81)
-  leaf(162, 84, -0.41, 0.64)
+  const [sprout, stem] = lang === 'ja' ? [168, 88] : [115, 84]
+  leaf(sprout, stem, -1.29, 0.81)
+  leaf(sprout - 6, stem - 4, -0.41, 0.64)
 }

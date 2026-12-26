@@ -1,13 +1,21 @@
-import { fetchScores, rankingUnavailable } from './rank.mjs'
+import { fetchScores, rankingUnavailable, RankingError } from './rank.mjs'
 import { TURNSTILE_SITEKEY } from './rank-config.mjs'
+import { lang, modes } from './i18n.mjs'
+import { namePattern } from './nickname.mjs'
+import { t } from './lang-rank.mjs'
 
 const tabs = [
-  ['three', '通常'],
-  ['daily', '今日の100本'],
-  ['all', '歴代'],
+  ['three', t('standard')],
+  ['daily', modes.daily],
+  ['all', t('all')],
 ]
-const modes = { three: '薪割り３', daily: '今日の100本', classic: 'クラシック' }
-const seconds = (ms) => (ms / 1000).toFixed(3) + '秒'
+const timeFormat = new Intl.NumberFormat(lang, {
+  useGrouping: false,
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+})
+const seconds = (ms) => t('seconds', timeFormat.format(ms / 1000))
+const count = (value) => t(value === 1 ? 'countOne' : 'count', value)
 const nicknameKey = 'maki3.nickname'
 const pending = new WeakMap()
 let widgetApi
@@ -48,9 +56,7 @@ function node(parent, tag, text, className) {
 }
 
 function message(error, fallback) {
-  return typeof error?.message === 'string' && /[ぁ-んァ-ヶ]/.test(error.message)
-    ? error.message.slice(0, 100)
-    : fallback
+  return error instanceof RankingError ? error.message : fallback
 }
 
 // 送信中に閉じて開き直しても、同じプレイの登録処理は一つだけにする。
@@ -82,8 +88,8 @@ export function openRanking(gameElement, record = null) {
   dialog.id = 'ranking'
   dialog.setAttribute('aria-labelledby', 'rankingTitle')
   const head = node(dialog, 'div', '', 'rankHead')
-  node(head, 'h2', '全国ランキング').id = 'rankingTitle'
-  const close = node(head, 'button', '閉じる')
+  node(head, 'h2', t('title')).id = 'rankingTitle'
+  const close = node(head, 'button', t('close'))
   close.onclick = () => dialog.close()
   const info = record && node(dialog, 'div', '', 'rankInfo')
   const initial = record?.rule === 'daily' ? 'daily' : record?.rule === 'classic' ? 'all' : 'three'
@@ -105,27 +111,26 @@ export function openRanking(gameElement, record = null) {
   feedback.setAttribute('role', 'status')
   const list = node(dialog, 'ol')
   list.tabIndex = 0
-  list.setAttribute('aria-label', '全国順位')
+  list.setAttribute('aria-label', t('list'))
   const foot = node(dialog, 'div', '', 'rankFoot')
-  node(foot, 'span', 'ブラウザごとのベスト・上位20人')
-  const reload = node(foot, 'button', '更新')
+  node(foot, 'span', t('top'))
+  const reload = node(foot, 'button', t('refresh'))
   reload.onclick = load
   const personal = node(dialog, 'p')
   personal.hidden = true
-  if (!record && !rankingUnavailable()) node(dialog, 'p', 'プレイ後の記録画面から参加できます。')
+  if (!record && !rankingUnavailable()) node(dialog, 'p', t('join'))
 
   function show(rows, error) {
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(tabs[i][0] === tab)))
     explanation.textContent = {
-      three: '薪割り３モードの最高記録',
-      daily: '同じ本数なら合計反応時間が短い順。午前0時に更新（日本時間）',
-      all: 'クラシックと薪割り３の最高記録',
+      three: t('bestThree', modes.three),
+      daily: t('bestDaily'),
+      all: t('bestAll', modes.classic, modes.three),
     }[tab]
     list.replaceChildren()
     list.hidden = !rows?.length
     feedback.hidden = !list.hidden
-    feedback.textContent =
-      error || (!rows ? '順位を読み込み中…' : !rows.length ? 'まだ記録がありません。' : '')
+    feedback.textContent = error || (!rows ? t('loading') : !rows.length ? t('empty') : '')
     if (list.hidden) return
     for (const row of rows) {
       const li = node(list, 'li')
@@ -134,9 +139,9 @@ export function openRanking(gameElement, record = null) {
       const player = node(li, 'span', row.name, 'player')
       if (row.mine) {
         li.classList.add('mine')
-        node(player, 'span', 'あなた')
+        node(player, 'span', t('you'))
       }
-      const result = node(li, 'strong', row.score + '本')
+      const result = node(li, 'strong', count(row.score))
       if (tab === 'daily') node(result, 'small', seconds(row.ms))
       if (tab === 'all') node(result, 'small', modes[row.rule])
     }
@@ -156,12 +161,11 @@ export function openRanking(gameElement, record = null) {
         show(rows)
         if (rank && !rows.some((row) => row.mine)) {
           personal.hidden = false
-          personal.textContent = 'あなたのベスト　' + best + '本　全国 ' + rank + '位'
+          personal.textContent = t('personal', count(best), t('place', rank))
         }
       }
     } catch (error) {
-      if (controller === request)
-        show(null, message(error, '順位を取得できませんでした。「更新」で再試行できます。'))
+      if (controller === request) show(null, message(error, t('loadFailed')))
     } finally {
       if (controller === request) reload.disabled = false
     }
@@ -173,27 +177,24 @@ export function openRanking(gameElement, record = null) {
     info.classList.add('rankDone')
     info.setAttribute('role', 'status')
     const line = node(info, 'div', '', 'rankSummary')
-    node(line, 'span', improved ? '自己ベスト更新！' : '自己ベストを維持')
-    node(line, 'strong', '全国 ' + rank + '位')
-    node(
-      info,
-      'p',
-      (improved ? name : modes[record.rule]) + '　今回 ' + record.score + '本　ベスト ' + best + '本',
-    )
+    node(line, 'span', improved ? t('improved') : t('retained'))
+    node(line, 'strong', t('place', rank))
+    node(info, 'p', t('receipt', improved ? name : modes[record.rule], count(record.score), count(best)))
   }
 
   function form() {
     const line = node(info, 'div', '', 'rankSummary')
     node(line, 'span', modes[record.rule])
-    node(line, 'strong', record.score + '本')
+    node(line, 'strong', count(record.score))
     if (typeof record.submit !== 'function') {
-      node(info, 'p', record.error || 'この記録は登録できません。')
+      node(info, 'p', record.error || t('rejected'))
       return
     }
     const signup = node(info, 'form')
-    const label = node(signup, 'label', 'ニックネーム')
+    const label = node(signup, 'label', t('nickname'))
     label.htmlFor = 'nickname'
     const counter = node(label, 'span')
+    counter.id = 'rankCounter'
     counter.setAttribute('aria-hidden', 'true')
     const fields = node(signup, 'div', '', 'rankFields')
     const input = node(fields, 'input')
@@ -203,24 +204,20 @@ export function openRanking(gameElement, record = null) {
     input.autocapitalize = 'off'
     input.spellcheck = false
     input.enterKeyHint = 'send'
-    input.placeholder = '例　森のたぬき'
-    input.setAttribute('aria-describedby', 'rankDisclosure rankError')
-    const submit = node(fields, 'button', '登録する')
+    input.placeholder = t('example')
+    input.setAttribute('aria-describedby', 'rankCounter rankDisclosure rankError')
+    const submit = node(fields, 'button', t('submit'))
     submit.id = 'submitRank'
     submit.type = 'submit'
     submit.disabled = true
     const error = node(signup, 'p', '', 'rankError')
     error.id = 'rankError'
     error.setAttribute('role', 'alert')
-    node(
-      signup,
-      'p',
-      '名前と記録を公開し、判定用に反応時間を送信します。個人情報は入力しないでください。',
-    ).id = 'rankDisclosure'
+    node(signup, 'p', t('disclosure')).id = 'rankDisclosure'
     const auth = node(signup, 'div', '', 'rankAuth')
     const notice = node(auth, 'p')
     notice.setAttribute('role', 'status')
-    const retry = node(auth, 'button', '再認証')
+    const retry = node(auth, 'button', t('verifyAgain'))
     retry.type = 'button'
     retry.hidden = true
     const mount = node(auth, 'div', '', 'rankWidget')
@@ -231,7 +228,7 @@ export function openRanking(gameElement, record = null) {
       token = ''
       retry.hidden = true
       auth.hidden = false
-      notice.textContent = '不正投稿の防止のため認証中…'
+      notice.textContent = t('verify')
       let live = true
       let api, id
       release = () => {
@@ -248,7 +245,7 @@ export function openRanking(gameElement, record = null) {
         if (!live || !dialog.open) return true
         token = ''
         submit.disabled = true
-        notice.textContent = '認証に失敗しました。'
+        notice.textContent = t('verifyFailed')
         retry.hidden = false
         return true
       }
@@ -261,7 +258,7 @@ export function openRanking(gameElement, record = null) {
           size: mount.clientWidth < 300 ? 'compact' : 'flexible',
           appearance: 'interaction-only',
           theme: 'light',
-          language: 'ja',
+          language: lang.toLowerCase(),
           retry: 'never',
           'response-field': false,
           callback: (value) => {
@@ -278,7 +275,7 @@ export function openRanking(gameElement, record = null) {
             if (!live || !dialog.open) return
             token = ''
             submit.disabled = true
-            notice.textContent = '認証を更新中…'
+            notice.textContent = t('verifyRefresh')
           },
         })
       } catch {
@@ -293,7 +290,7 @@ export function openRanking(gameElement, record = null) {
       counter.classList.toggle('tooLong', length > 12)
       input.removeAttribute('aria-invalid')
       error.textContent = ''
-      if (!submit.disabled) submit.textContent = '登録する'
+      if (!submit.disabled) submit.textContent = t('submit')
     }
     try {
       input.value = localStorage.getItem(nicknameKey) || ''
@@ -308,7 +305,7 @@ export function openRanking(gameElement, record = null) {
       input.oninput()
       input.blur()
       input.readOnly = submit.disabled = true
-      submit.textContent = '確認中…'
+      submit.textContent = t('sending')
       error.textContent = ''
       try {
         await entry.done
@@ -320,8 +317,8 @@ export function openRanking(gameElement, record = null) {
           return
         }
         input.readOnly = false
-        submit.textContent = '再試行'
-        error.textContent = message(err, '登録を確認できませんでした。もう一度お試しください。')
+        submit.textContent = t('retry')
+        error.textContent = message(err, t('submitFailed'))
         authorize()
         return
       }
@@ -341,12 +338,9 @@ export function openRanking(gameElement, record = null) {
       e.preventDefault()
       if (!token || submit.disabled || record.receipt || pending.has(record)) return
       const name = normalized()
-      if (!/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々A-Za-z0-9 _-]{1,12}$/u.test(name)) {
+      if (!namePattern.test(name)) {
         input.setAttribute('aria-invalid', 'true')
-        error.textContent =
-          !name || Array.from(name).length > 12
-            ? 'ニックネームは1〜12文字で入力してください。'
-            : '日本語・英数字・空白・「_」「-」が使えます。'
+        error.textContent = !name || Array.from(name).length > 12 ? t('length') : t('characters')
         input.focus()
         return
       }

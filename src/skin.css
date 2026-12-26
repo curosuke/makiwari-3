@@ -220,7 +220,7 @@
   cursor: progress;
 }
 #loading.switching::after {
-  content: '切り替え中…';
+  content: attr(data-notice);
   position: absolute;
   top: 50%;
   color: #fff6db;
@@ -285,7 +285,7 @@
     letter-spacing: -0.045em;
   }
 }
-@media (min-aspect-ratio: 13/10) and (min-width: 421px) {
+@media (min-aspect-ratio: 13/10) and (min-width: 501px) {
   #looks {
     left: var(--safe-x);
     right: auto;
@@ -297,7 +297,7 @@
     max-width: min(56vw, calc(100vw - 2 * (var(--safe-x) + var(--look-width) + 7px)));
   }
 }
-@media (min-aspect-ratio: 13/10) and (max-height: 360px) and (min-width: 421px) {
+@media (min-aspect-ratio: 13/10) and (max-height: 360px) and (min-width: 501px) {
   #looks {
     top: calc(var(--bar-top) + var(--control) + 7px);
     padding: 1px;
@@ -307,7 +307,7 @@
     width: calc(50% - 1px);
   }
 }
-@media (min-aspect-ratio: 4/5) and (max-width: 420px) {
+@media (min-aspect-ratio: 4/5) and (max-width: 500px) {
   #looks {
     top: var(--bar-end);
     left: 50%;
