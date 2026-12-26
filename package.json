@@ -10,11 +10,12 @@
     "test:compat": "node build.mjs && node compat.test.mjs",
     "build": "node build.mjs",
     "pages": "node build.mjs --pages",
-    "test": "node --test logic.test.mjs share.test.mjs forest.test.mjs rank.test.mjs",
+    "test": "node --experimental-sqlite --test logic.test.mjs share.test.mjs forest.test.mjs rank.test.mjs replay.test.mjs",
     "test:browser": "node build.mjs && node browser.test.mjs --release",
     "preview": "node build.mjs --preview",
     "gallery": "node build.mjs --preview && node gallery.mjs gallery",
-    "frames": "node build.mjs --preview && node render.mjs"
+    "frames": "node build.mjs --preview && node render.mjs",
+    "test:ranking": "node build.mjs --rank-test && node --experimental-sqlite --test ranking-browser.test.mjs"
   },
   "dependencies": {
     "@fontsource/dela-gothic-one": "^5.3.1",

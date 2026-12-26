@@ -20,6 +20,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: npm run test:ranking
       - run: npm run pages && npm run preview
       - run: node seasons.test.mjs
       - name: 軽量表示の見本

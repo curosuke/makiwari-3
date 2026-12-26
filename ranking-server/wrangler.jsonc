@@ -1,0 +1,40 @@
+{
+  "name": "makiwari3-rank",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "triggers": {
+    "crons": [
+      "17 16 * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "makiwari3-rank",
+      "database_id": "REPLACE_WITH_D1_UUID"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "RATE_PLAYER",
+      "namespace_id": "3472301",
+      "simple": {
+        "limit": 24,
+        "period": 60
+      }
+    },
+    {
+      "name": "RATE_NETWORK",
+      "namespace_id": "3472302",
+      "simple": {
+        "limit": 180,
+        "period": 60
+      }
+    }
+  ]
+}

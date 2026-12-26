@@ -59,15 +59,7 @@ export function wireLodge($, g, p, landscape, real, choose, persist) {
   }
   $('ruleClose').onclick = () => $('rulePicker').close()
   $('leaders').onclick = () => openRanking($('game'))
-  $('postRank').onclick = () =>
-    openRanking($('game'), {
-      rule: g.rule,
-      day: g.day,
-      score: g.score,
-      critical: g.critical,
-      saved: g.saved,
-      ms: g.rule === 'classic' ? g.times.reduce((a, b) => a + b, 0) : g.ms,
-    })
+  $('postRank').onclick = () => openRanking($('game'), g.publicRecord)
   const view = () => {
     const [min, title] = village[p.level]
     const next = village[p.level + 1]

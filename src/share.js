@@ -14,13 +14,13 @@ export function gameURL(location) {
 }
 export function postText(score, saved, best) {
   return (
-    '『巻き割り3』で薪を' +
+    '『薪割り３』で薪を' +
     score +
     '本割った！\nぬいぐるみの見送り ' +
     saved +
     '回 ｜ 自己ベスト ' +
     best +
-    '本\n#巻き割り3'
+    '本\n#薪割り３'
   )
 }
 export function postLinks(body, url) {
@@ -60,7 +60,7 @@ export function setupShare($, get) {
     body =
       game.rule === 'classic'
         ? postText(game.score, game.saved, best)
-        : '『巻き割り3』' +
+        : '『薪割り３』' +
           detail +
           '\n薪を' +
           game.score +
@@ -68,7 +68,7 @@ export function setupShare($, get) {
           best +
           '本' +
           (game.rule === 'zen' ? '' : '\n見送り ' + game.saved + '回　会心 ' + game.critical + '回') +
-          '\n#巻き割り3' +
+          '\n#薪割り３' +
           (game.rule === 'daily' ? ' #今日の100本' : '')
     const links = postLinks(body, url)
     combined = links.text
@@ -98,7 +98,7 @@ export function setupShare($, get) {
         c.font = '900 102px sans-serif'
         c.fillStyle = '#49230f'
         c.textAlign = 'center'
-        c.fillText('巻き割り3', 720, 138)
+        c.fillText('薪割り３', 720, 138)
       } else c.drawImage($('logo'), 370, 8, 700, 181)
       const badge = c.createLinearGradient(0, 634, 0, 808)
       badge.addColorStop(0, '#fffbde')
@@ -159,7 +159,7 @@ export function setupShare($, get) {
   $('systemShare').onclick = async () => {
     reset()
     try {
-      const payload = { title: '巻き割り3', text: body, ...(url ? { url } : {}) }
+      const payload = { title: '薪割り３', text: body, ...(url ? { url } : {}) }
       if (attachment && navigator.canShare?.({ ...payload, files: [attachment] }))
         payload.files = [attachment]
       await navigator.share(payload)

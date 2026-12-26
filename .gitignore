@@ -10,3 +10,6 @@ render/
 *.log
 .DS_Store
 Thumbs.db
+.wrangler/
+.dev.vars*
+wrangler.local.jsonc

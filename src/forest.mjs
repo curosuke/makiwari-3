@@ -1,5 +1,5 @@
 import { Run, isWood, windowFor } from './game.mjs'
-export const labels = { three: '巻き割り3', classic: 'クラシック', daily: '今日の100本', zen: '無心モード' }
+export const labels = { three: '薪割り３', classic: 'クラシック', daily: '今日の100本', zen: '無心モード' }
 export const dayKey = (date = Date.now()) => new Date(+date + 9 * 3600000).toISOString().slice(0, 10)
 export const bestKey = (rule, day) =>
   rule === 'classic' ? 'best' : rule === 'daily' ? 'daily.' + day : 'best.' + rule

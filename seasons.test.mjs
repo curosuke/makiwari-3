@@ -24,7 +24,11 @@ try {
   view.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 180))
   })
-  await view.route('https://api.github.com/**', (route) => route.fulfill({ json: [] }))
+  // 単体版は順位表を開いてもログインや外部通信を要求しない。
+  await view.route(/^https?:/, (route) => {
+    errors.push('単体版からの外部通信 ' + new URL(route.request().url()).origin)
+    return route.abort()
+  })
   const $ = (s) => view.locator('#' + s)
   const snap = async (name) => {
     await view.screenshot({
@@ -94,6 +98,7 @@ try {
     await snap(look + '-village')
     await $('leaders').tap()
     await $('ranking').waitFor()
+    await view.locator('.rankFeedback').filter({ hasText: /オフライン版|公開版/ }).waitFor()
     await snap(look + '-rank')
     await view.locator('.rankHead button').click()
     await size(960, 540)
@@ -183,8 +188,9 @@ try {
     await $('results').waitFor()
     await snap('daily')
     await $('postRank').tap()
-    await view.locator('#ranking a').waitFor()
-    assert.match(await view.locator('#ranking a').getAttribute('href'), /issues\/new/)
+    await view.locator('.rankFeedback').filter({ hasText: /オフライン版|公開版/ }).waitFor()
+    assert.match(await view.locator('.rankInfo').innerText(), /1本/)
+    assert.equal(await view.locator('#submitRank, #nickname').count(), 0)
     await snap('entry')
     await view.locator('.rankHead button').tap()
     await $('shareOpen').tap()

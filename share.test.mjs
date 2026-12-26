@@ -20,6 +20,6 @@ test('公開時にクエリとフラグメントを除外し、記録と日本�
   const links = postLinks(postText(178, 68, 320), url)
   assert.equal(url, 'https://example.org/games/maki3/')
   assert.ok(links.text.includes('178本') && links.text.includes('68回') && links.text.includes('320本'))
-  assert.ok(links.text.endsWith('#巻き割り3\n' + url))
+  assert.ok(links.text.endsWith('#薪割り３\n' + url))
   for (const link of [links.x, links.line]) assert.equal(new URL(link).searchParams.get('text'), links.text)
 })

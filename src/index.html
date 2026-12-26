@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5fc4e5">
 <meta name="description" content="湖畔の木こりとキツネと一緒に薪割り。薪が来たらタップ。ぬいぐるみが来たらひと休み。スマホでもパソコンでも遊べる反射神経ゲームです。">
-<title>巻き割り3</title>
+<title>薪割り３</title>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:title" content="巻き割り3">
+<meta property="og:title" content="薪割り３">
 <meta property="og:description" content="薪は割る。ぬいぐるみは見送る。木彫りと見分けて、何本まで続けられる？">
 <!--PUBLIC_META-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffdf8e'/%3E%3Cpath d='M14 54L38 14' stroke='%237d3e25' stroke-width='10' stroke-linecap='round'/%3E%3Cpath fill='%23434854' d='M22 18L30 5L46 15L58 19L45 40L37 27Z'/%3E%3Cpath fill='%2397bbcb' d='M53 17L60 19L46 42L40 35Z'/%3E%3C/svg%3E">
 <style>/*STYLE*/</style>
 </head>
 <body>
-<main id="game" data-mode="title" aria-label="巻き割り3">
+<main id="game" data-mode="title" aria-label="薪割り３">
 <picture id="scenery"><source media="(max-aspect-ratio: 4/5)" data-srcset="LAKEMOBILE"><img alt="" data-src="LAKEDESK"></picture>
 <canvas id="play" aria-label="薪はタップかスペースキーで割り、ぬいぐるみが来たら見送ります"></canvas>
 <header id="topbar">
@@ -28,11 +28,11 @@
 </nav>
 </header>
 <section id="home">
-<h1 aria-label="巻き割り3"><canvas id="logo" width="2100" height="544"></canvas></h1>
+<h1 aria-label="薪割り３"><canvas id="logo" width="2100" height="544"></canvas></h1>
 <div id="entry">
   <div id="actions"><button class="primary" id="start"><svg viewBox="0 0 28 32"><path d="M4 4Q4 0 8 2L26 14Q29 16 26 18L8 30Q4 32 4 28Z" fill="currentColor"/></svg>スタート</button></div>
   <div id="trail">
-    <button id="chooseRule" aria-haspopup="dialog" title="モードを選ぶ"><svg viewBox="0 0 28 28"><path d="M4 10Q6 5 10 7L14 8 18 7Q23 5 24 11L26 19Q26 25 21 22L17 18H11L7 22Q1 25 2 19Z"/><path d="M6 13H12M9 10V16M18 14H18.5M21 11H21.5"/></svg><span id="ruleText">巻き割り3</span><i></i></button>
+    <button id="chooseRule" aria-haspopup="dialog" title="モードを選ぶ"><svg viewBox="0 0 28 28"><path d="M4 10Q6 5 10 7L14 8 18 7Q23 5 24 11L26 19Q26 25 21 22L17 18H11L7 22Q1 25 2 19Z"/><path d="M6 13H12M9 10V16M18 14H18.5M21 11H21.5"/></svg><span id="ruleText">薪割り３</span><i></i></button>
     <button id="village" aria-haspopup="dialog"><svg viewBox="0 0 28 28"><path d="M5 13V24H23V13M2 14 14 4 26 14M18 7V4H22V10M11 24V16H17V24"/></svg>村と斧</button>
     <button id="skin" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M8 3 3 5 1 10l4 2 1-2v11h12V10l1 2 4-2-2-5-5-2c-1 4-7 4-8 0Z"/></svg>スキン</button>
     <button id="leaders" aria-haspopup="dialog"><svg viewBox="0 0 28 28"><path d="M8 4H20Q20 17 14 17T8 4ZM8 7H3Q3 14 10 14M20 7H25Q25 14 18 14M14 17V22M9 24H19"/></svg>全国順位</button>
@@ -42,7 +42,7 @@
 <dialog id="rulePicker" class="paperBox" aria-labelledby="rulesHead">
   <h2 id="rulesHead">モードを選ぶ</h2>
   <div id="rulesList">
-    <button data-rule="three"><span></span><strong>巻き割り3</strong><small>からくり薪、連打、キツネのいたずら。季節ごとの景色も楽しもう。</small></button>
+    <button data-rule="three"><span></span><strong>薪割り３</strong><small>からくり薪、連打、キツネのいたずら。季節ごとの景色も楽しもう。</small></button>
     <button data-rule="daily"><span></span><strong>今日の100本</strong><small>今日のお題は全員共通。日本時間の午前0時に更新。</small></button>
     <button data-rule="zen"><span></span><strong>無心モード</strong><small>時間制限なし。薪だけを自分のペースで割る。</small></button>
     <button data-rule="classic"><span></span><strong>クラシック</strong><small>いつものルール。木彫りは割り、ぬいぐるみは待つ。</small></button>
@@ -90,7 +90,11 @@
 <div id="results"><div id="reason"></div><strong id="total"></strong> 本 <p id="details"></p><div id="prizes"></div></div>
 <button id="ok" class="primary"></button>
 <button id="shareOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 13-8M5 12l13 8" stroke="currentColor" stroke-width="2.6"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="4" r="4"/><circle cx="18" cy="20" r="4"/></svg>記録をシェア</button>
-<button id="postRank" hidden>全国順位</button><button id="finishZen" hidden>ここで終了</button><button id="back">タイトルへ</button>
+<button id="postRank" hidden>順位登録</button><button id="finishZen" hidden>ここで終了</button><button id="back">タイトルへ</button>
+</dialog>
+<dialog id="rankStart" aria-labelledby="rankStartLabel">
+<p id="rankStartLabel" role="status" tabindex="-1" autofocus>全国順位の準備中…</p>
+<button id="skipRank">登録せずに遊ぶ</button>
 </dialog>
 <dialog id="shareSheet" aria-labelledby="shareTitle">
 <h2 id="shareTitle">記録をシェア</h2>

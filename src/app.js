@@ -3,6 +3,7 @@ import { ForestRun, labels, progress, dayKey, bestKey, harvest, band } from './f
 import { createLandscape } from './landscape.js'
 import { wireLodge, announce } from './lodge.js'
 import { setupShare } from './share.js'
+import { beginRanking, rankingUnavailable } from './rank.mjs'
 import { title } from './mark.js'
 import soundBank from './audio.js'
 const bank = soundBank()
@@ -56,6 +57,7 @@ let scene,
   mode = '',
   ready = false
 const panel = $('sheet')
+let runRanking = null
 const background = $('scenery').querySelector('img')
 const phone = $('scenery').querySelector('source')
 const lake = background.dataset.src,
@@ -74,7 +76,7 @@ async function showSkin() {
     background.decode().catch(() => {}),
     title($('logo'), real).catch(() => {
       const logo = $('logo')
-      if (!logo.hidden) logo.parentElement.append('巻き割り3')
+      if (!logo.hidden) logo.parentElement.append('薪割り３')
       logo.hidden = true
     }),
   ])
@@ -142,6 +144,12 @@ function refresh() {
       : 'visible'
 }
 function transition(p, state) {
+  // 予約された連打も実際に振り下ろした時点で記録する。失敗した操作は含めない。
+  const events = runRanking?.events
+  if (events && events.length <= 10000) {
+    if (p === 'swing') events.push(state.times[state.times.length - 1])
+    if (p === 'fly') events.push(-1)
+  }
   if (p === 'hit' && g.rule !== 'classic') {
     g.honors.push(...harvest(home, g))
     persist()
@@ -156,7 +164,20 @@ function transition(p, state) {
   }
   if (!silent && (g.rule !== 'zen' || ['judge', 'swing', 'hit'].includes(p)))
     bank.play(p === 'hit' && g.perfect ? 'critical' : p)
-  if (p === 'result') menu('result')
+  if (p === 'result') {
+    g.publicRecord = {
+      rule: g.rule,
+      day: g.day,
+      score: g.score,
+      saved: g.saved,
+      critical: g.critical,
+      ms: g.rule === 'classic' ? g.times.reduce((a, b) => a + b, 0) : g.ms,
+      error: runRanking?.error,
+      submit: runRanking?.submit,
+    }
+    runRanking = null
+    menu('result')
+  }
   refresh()
 }
 function menu(kind) {
@@ -233,6 +254,7 @@ function dismiss(home = false) {
   g.paused = false
   last = performance.now()
   if (home) {
+    runRanking = g.publicRecord = null
     g.reset()
     ruleBest()
     refresh()
@@ -240,14 +262,44 @@ function dismiss(home = false) {
   mode = ''
   document.activeElement.blur()
 }
-function start() {
+async function start() {
+  if (!ready || g.paused || !['title', 'result'].includes(g.phase)) return
   if (!silent) bank.enable()
-  ruleBest()
+  document.activeElement.blur()
+  const experienced = Number(load('best.three')) >= 15
+  const unavailable = rankingUnavailable()
+  g.publicRecord = null
+  runRanking = unavailable ? { error: unavailable } : null
+  if (g.rule !== 'zen' && !unavailable) {
+    const waiting = $('rankStart')
+    const controller = new AbortController()
+    g.paused = true
+    $('skipRank').onclick = () => controller.abort()
+    waiting.oncancel = (event) => {
+      event.preventDefault()
+      controller.abort()
+    }
+    try {
+      waiting.showModal()
+      runRanking = await beginRanking(g.rule, experienced, controller.signal)
+    } catch {
+      runRanking = {
+        error: controller.signal.aborted
+          ? '全国順位の準備をスキップしたため、この記録は登録できません。'
+          : '開始時に接続できなかったため、この記録は登録できません。',
+      }
+    } finally {
+      waiting.close()
+      $('skipRank').onclick = waiting.oncancel = null
+    }
+  }
+  ruleBest(runRanking?.day)
   previous = best
   last = performance.now()
-  g.experienced = Number(load('best.three')) >= 15
-  g.start()
-  document.activeElement.blur()
+  g.experienced = experienced
+  g.source = runRanking?.source || Math.random
+  g.start(runRanking?.day)
+  if (document.hidden) pause()
 }
 function tick(now) {
   if (now <= last) return
@@ -291,7 +343,11 @@ function press() {
   if (!ready || g.paused) return
   tick(performance.now())
   if (g.phase === 'title') start()
-  else g.press()
+  else {
+    // サーバーの再生と同じ整数ミリ秒で制限時間・会心の境界を判定する。
+    if (g.phase === 'judge') g.age = Math.floor(g.age)
+    g.press()
+  }
 }
 function pause() {
   if (!g.paused && !['oops', 'miss', 'title', 'result'].includes(g.phase)) menu('pause')
@@ -398,7 +454,9 @@ function wire() {
       press()
     }
   }
-  $('game').oncontextmenu = (e) => e.preventDefault()
+  $('game').oncontextmenu = (e) => {
+    if (!e.target.closest('input, textarea')) e.preventDefault()
+  }
   addEventListener('keydown', (e) => {
     if (!ready || document.querySelector('dialog[open]:not(#sheet)') || e.altKey || e.ctrlKey || e.metaKey)
       return

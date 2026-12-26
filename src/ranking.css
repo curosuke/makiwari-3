@@ -1,49 +1,88 @@
+#rankStart {
+  font-size: clamp(15px, 2.1vh, 18px);
+  padding: 1.1em 1.7em;
+}
+#rankStart[open],
+#rankStart[open]::backdrop {
+  animation: rankWait 0.15s ease-out 0.22s backwards;
+}
+@keyframes rankWait {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+#rankStart p {
+  margin: 0 0 0.65em;
+}
+#skipRank {
+  border-radius: 2em;
+  padding: 0.55em 1em;
+  min-height: 44px;
+  background: #f1d7a7;
+}
 #ranking {
-  --accent: #397326;
+  --accent: #387126;
   --light: #f1d7a7;
+  --tint: #e9f5d3;
+  --rank-height: 100vh;
+  --rank-top: 0px;
+  position: fixed;
+  top: var(--rank-top);
+  bottom: max(0px, calc(100% - var(--rank-height) - var(--rank-top)));
   width: min(94vw, 480px);
   max-width: calc(100vw - 22px - env(safe-area-inset-left) - env(safe-area-inset-right));
-  max-height: calc(100% - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  padding: 0 1.15em 1.2em;
+  max-height: calc(var(--rank-height) - 26px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 0 1.1em 1em;
   border-radius: 25px;
   font-size: clamp(14px, 2.15vh, 17px);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
+  scroll-padding-block: 4.5em 1em;
 }
 #game[data-skin='real'] #ranking {
   --paper: #fcf2dd;
   --c: #402919;
-  --accent: #845122;
+  --accent: #80491f;
   --light: #ead7b8;
+  --tint: #f8e1ae;
 }
-#ranking .rankHead,
-#ranking .rankFoot {
+#ranking :is(.rankHead, .rankFoot, .rankSummary, label) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.2em;
+  gap: 0.3em;
 }
 #ranking .rankHead {
   position: sticky;
   top: 0;
   background: var(--paper);
   z-index: 1;
-  padding: 0.7em 0 0.5em;
+  padding: 0.64em 0 0.57em;
 }
 #ranking h2 {
   margin: 0;
   font: inherit;
-  font-size: 1.5em;
+  font-size: 1.46em;
 }
 #ranking p,
 #ranking .rankFoot {
-  margin: 0.5em 0;
-  line-height: 1.5;
-  font-size: 0.85em;
+  margin: 0.48em 0 0;
+  line-height: 1.48;
+  font-size: max(13px, 0.85em);
 }
-#ranking button,
-#ranking a {
+#ranking p {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+#ranking .rankFoot button {
+  flex-shrink: 0;
+}
+#ranking button {
   border-radius: 1.6em;
   padding: 0.4em 1em;
   min-height: 40px;
@@ -51,12 +90,12 @@
   color: var(--c);
 }
 #ranking button:disabled {
-  opacity: 0.5;
+  opacity: 0.68;
   cursor: wait;
 }
 #ranking :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 #ranking .rankTabs {
   display: grid;
@@ -67,48 +106,60 @@
 }
 #ranking .rankTabs button {
   padding: 0.2em 0.1em;
-  font-size: 0.91em;
+  font-size: 0.94em;
 }
 #ranking button[aria-pressed='true'],
-#ranking a {
+#ranking #submitRank {
   background: var(--accent);
   color: #fff;
   box-shadow: 0 2px 0 #381e1061;
 }
 #ranking ol,
-#ranking .rankFeedback {
+#ranking .rankFeedback,
+#ranking .rankInfo {
   background: #fffaf0;
   border: 1px solid var(--light);
   border-radius: 1em;
-  margin: 0.65em 0;
+  margin: 0.6em 0;
   padding: 0 0.75em;
   list-style: none;
 }
 #ranking .rankFeedback {
   font-size: 0.95em;
-  padding: 1.5em 0.75em;
+  padding: 1.35em 0.75em;
 }
 #ranking ol {
-  max-height: min(30vh, 17em);
+  max-height: min(34vh, 18em);
   overflow-y: auto;
   touch-action: pan-y;
 }
 #ranking li {
   display: grid;
-  grid-template-columns: 2em minmax(0,1fr) max-content;
+  grid-template-columns: 2em minmax(0, 1fr) max-content;
   align-items: center;
-  gap: 0.5em;
-  min-height: 3em;
-  padding: 0.3em 0;
+  gap: 0.52em;
+  min-height: 3.1em;
+  padding: 0.31em 0;
   font-variant-numeric: tabular-nums;
 }
 #ranking li + li {
   border-top: 1px solid #ecd5aa;
 }
+#ranking li.mine {
+  background: var(--tint);
+  margin-inline: -0.75em;
+  padding-inline: 0.75em;
+}
 #ranking .player {
   text-align: left;
   overflow-wrap: anywhere;
-  line-height: 1.25;
+  line-height: 1.35;
+}
+#ranking .player span {
+  display: inline-block;
+  margin-left: 0.4em;
+  color: var(--accent);
+  font-size: 0.81em;
 }
 #ranking .place {
   display: inline-block;
@@ -132,25 +183,86 @@
 #ranking small {
   display: block;
   color: #795030;
-  font-size: 0.73em;
+  font-size: 0.79em;
 }
 #ranking .rankInfo {
-  border-top: 2px dashed var(--light);
-  padding-top: 0.65em;
-}
-#ranking .rankInfo p {
+  margin: 0 0 0.9em;
+  padding: 0.55em 0.85em 0.7em;
   text-align: left;
 }
-#ranking a {
-  display: block;
-  text-decoration: none;
-  line-height: 1.5;
-  padding: 0.65em 0.2em;
-  margin-top: 0.8em;
+#ranking .rankSummary strong {
+  color: var(--accent);
+  font-size: 1.32em;
+  font-weight: 900;
+  line-height: 1.3;
+}
+#ranking .rankDone {
+  background: var(--tint);
+}
+#ranking label {
+  margin: 0.45em 0;
+  font-size: 0.91em;
+}
+#ranking label span {
+  font-size: 0.9em;
+  color: #724428;
+}
+#ranking .rankFields {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5em;
+}
+#ranking #nickname {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  border: 2px solid #c39059;
+  color: #4a250d;
+  background: white;
+  font: inherit;
+  font-size: max(16px, 1em);
+  border-radius: 0.8em;
+  min-height: 44px;
+  padding: 0.4em 0.55em;
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+#ranking #nickname::placeholder {
+  color: #836957;
+}
+#ranking #nickname[aria-invalid='true'] {
+  border-color: #ae3819;
+}
+#ranking .rankError,
+#ranking .tooLong {
+  color: #a22e18;
+}
+#ranking .rankError:empty {
+  display: none;
+}
+#ranking .rankAuth {
+  text-align: center;
+}
+#ranking .rankAuth p:empty {
+  display: none;
+}
+#ranking .rankAuth button {
+  margin-top: 0.3em;
+  min-height: 44px;
+}
+#ranking .rankWidget {
+  line-height: 0;
+}
+#ranking #rankDisclosure {
+  margin-top: 0.7em;
+  color: #6a4126;
+  font-size: max(12px, 0.8em);
+  font-weight: 900;
 }
 @media (max-width: 375px), (max-height: 440px) {
   #ranking {
-    padding: 0 0.8em 1em;
+    padding: 0 0.75em 0.85em;
     font-size: 14px;
   }
   #ranking h2 {
@@ -158,5 +270,20 @@
   }
   #ranking .rankHead {
     padding: 0.3em 0;
+  }
+  #ranking .rankInfo {
+    padding-inline: 0.6em;
+  }
+  #ranking #submitRank {
+    padding-inline: 0.77em;
+  }
+  #ranking #nickname::placeholder {
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  #sheet[data-sheet='result'] :is(#shareOpen, #back, #postRank) {
+    padding-inline: 0.54em;
+    min-height: 40px;
   }
 }

@@ -70,7 +70,7 @@ test('日替わりは反応速度で分岐せず100本で完走', () => {
   for (let i = 1; i <= 25; i++)
     assert.ok(trace('daily', 0.24, '2026-06-' + String(i).padStart(2, '0')).g.complete)
 })
-test('巻き割り3の全種類、御神木、連続見送り、千本の旅', () => {
+test('薪割り３の全種類、御神木、連続見送り、千本の旅', () => {
   const { g, log, festivals, earned } = trace('three')
   for (const k of [
     'gold',

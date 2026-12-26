@@ -1,115 +1,123 @@
-const repository = 'curosuke/makiwari-3'
-const names = { classic: 'クラシック', three: '巻き割り3', daily: '今日の100本' }
-const schema =
-  /^種目 (classic|three|daily)\n挑戦日 (\d{4}-\d{2}-\d{2})\n本数 (\d{1,6})\n見送り (\d{1,7})\n会心 (\d{1,6})\n合計反応時間 (\d{1,11}) ms$/
+import { API_ORIGIN, TURNSTILE_SITEKEY } from './rank-config.mjs'
+import { seeded } from './replay.mjs'
 
-export function japanDay(now = Date.now()) {
-  return new Date(now + 9 * 3600000).toISOString().slice(0, 10)
+const offline = 'オフライン版では全国順位を利用できません。公開版で挑戦してください。'
+const errors = {
+  busy: 'アクセスが集中しています。少し待ってからお試しください。',
+  name: 'ニックネームを確認してください。',
+  invalid: '登録情報を確認できません。ページを更新して再挑戦してください。',
+  events: 'プレイ内容を確認できないため、この記録は登録できません。',
+  timing: 'プレイ時間を確認できません。少し待ってからお試しください。',
+  used: 'このプレイの記録はすでに登録されています。',
+  expired: '登録期限を過ぎました。もう一度プレイしてください。',
+  day: '日付が変わったため、前日の記録は登録できません。',
+  turnstile: '認証を確認できませんでした。再度お試しください。',
+  unavailable: '全国順位に接続できません。時間をおいてお試しください。',
 }
 
-function valid(record) {
-  if (!record) return false
-  const { rule, day, score, saved, critical, ms } = record
-  if (!['classic', 'three', 'daily'].includes(rule)) return false
-  if (typeof day !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(day)) return false
-  const date = Date.parse(day + 'T00:00:00Z')
-  if (!Number.isFinite(date) || new Date(date).toISOString().slice(0, 10) !== day) return false
-  if (![score, saved, critical, ms].every((n) => Number.isSafeInteger(n) && n >= 0)) return false
-  return (
-    score >= 1 &&
-    score <= (rule === 'daily' ? 100 : 999999) &&
-    saved <= 3 * (score + 1) &&
-    critical <= score &&
-    (rule !== 'classic' || critical === 0) &&
-    ms <= 10000 * score
-  )
+export function rankingUnavailable() {
+  if (location.origin !== 'https://curosuke.github.io') return offline
+  return API_ORIGIN && TURNSTILE_SITEKEY ? '' : '全国順位は準備中です。'
 }
 
-function title(record) {
-  return '【巻き割り3・記録】' + names[record.rule] + ' ' + record.score + '本'
-}
-
-// 一行ずつ定型にし、プレイヤー名は投稿元アカウントからのみ取得する。
-function body({ rule, day, score, saved, critical, ms }) {
-  return [
-    '種目 ' + rule,
-    '挑戦日 ' + day,
-    '本数 ' + score,
-    '見送り ' + saved,
-    '会心 ' + critical,
-    '合計反応時間 ' + ms + ' ms',
-  ].join('\n')
-}
-
-export function issueUrl(record, today = japanDay()) {
-  if (!valid(record) || record.day > today || (record.rule === 'daily' && record.day !== today)) return null
-  const url = new URL('https://github.com/' + repository + '/issues/new')
-  url.searchParams.set('title', title(record))
-  url.searchParams.set('body', body(record))
-  return url.href
-}
-
-export function readScore(issue) {
-  if (!issue || issue.pull_request || issue.user?.type !== 'User') return null
-  const login = issue.user.login
-  if (typeof login !== 'string' || !/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(login)) return null
-  if (typeof issue.body !== 'string' || issue.body.length > 160) return null
-  const text = issue.body.replace(/\r\n/g, '\n').trim()
-  const fields = text.match(schema)
-  if (!fields) return null
-  const [, rule, day, score, saved, critical, ms] = fields
-  const record = { rule, day, score: +score, saved: +saved, critical: +critical, ms: +ms }
-  if (!valid(record) || title(record) !== issue.title || text !== body(record)) return null
-  if (typeof issue.created_at !== 'string' || !/^20\d\d-\d\d-\d\dT/.test(issue.created_at)) return null
-  const time = Date.parse(issue.created_at)
-  if (!Number.isFinite(time)) return null
-  const posted = japanDay(time)
-  if (day > posted || (rule === 'daily' && day !== posted)) return null
-  return { ...record, login, time }
-}
-
-// 通常と歴代は本数のみ。日替わりは同本数なら合計反応時間の短い順。
-export function leaderboard(records, tab, day) {
-  const compare = (a, b) => b.score - a.score || (tab === 'daily' ? a.ms - b.ms : 0)
-  const best = new Map()
-  for (const r of records) {
-    if (tab === 'daily' && (r.rule !== 'daily' || r.day !== day)) continue
-    if (tab === 'three' && r.rule !== 'three') continue
-    if (tab === 'all' && r.rule === 'daily') continue
-    const id = r.login.toLowerCase()
-    const old = best.get(id)
-    if (!old || (compare(r, old) || r.time - old.time) < 0) best.set(id, r)
+let visitor
+function playerId() {
+  if (visitor) return visitor
+  const key = 'maki3.player'
+  try {
+    const value = localStorage.getItem(key)
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value))
+      return (visitor = value)
+  } catch {}
+  // 保存を拒否したブラウザでも、そのタブを開いている間は同一プレイヤーとして扱う。
+  if (crypto.randomUUID) visitor = crypto.randomUUID()
+  else {
+    // HTTPS でも randomUUID のない旧ブラウザ向けに同じ形式の乱数を作る。
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    bytes[6] = (bytes[6] & 15) | 64
+    bytes[8] = (bytes[8] & 63) | 128
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    visitor = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join(
+      '-',
+    )
   }
-  const order = Array.from(best.values()).sort((a, b) => compare(a, b) || a.time - b.time)
-  let rank = 0
-  return order.slice(0, 20).map((r, i) => {
-    if (!i || compare(order[i - 1], r) !== 0) rank = i + 1
-    return { ...r, rank }
-  })
+  try {
+    localStorage.setItem(key, visitor)
+  } catch {}
+  return visitor
 }
 
-// リンク先は固定。応答内のURLや投稿者が指定したリンクへはアクセスしない。
-export async function fetchScores(signal, request = fetch) {
-  const scores = []
-  for (let page = 1; ; page++) {
-    const url =
-      'https://api.github.com/repos/' +
-      repository +
-      '/issues?state=all&sort=created&direction=desc&per_page=100&page=' +
-      page
-    const response = await request(url, {
+// API に Cookie や閲覧元の URL は送らない。リクエスト本体の形式は API 側で検証する。
+async function request(path, data, signal, timeout = 5000) {
+  const unavailable = rankingUnavailable()
+  if (unavailable) throw Error(unavailable)
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  const timer = setTimeout(abort, timeout)
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  let response, result
+  try {
+    response = await fetch(API_ORIGIN + '/api/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ v: 1, player: playerId(), ...data }),
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      cache: 'no-cache',
-      signal,
+      cache: 'no-store',
+      redirect: 'error',
+      signal: controller.signal,
     })
-    if (!response.ok) throw Error([403, 429].includes(response.status) ? 'limit' : 'unavailable')
-    const issues = await response.json()
-    if (!Array.isArray(issues)) throw Error('invalid')
-    for (const issue of issues) {
-      const row = readScore(issue)
-      if (row) scores.push(row)
-    }
-    if (issues.length < 100 || !response.headers.get('link')?.includes('rel="next"')) return scores
+    result = await response.json()
+  } catch {
+    throw Error(errors.unavailable)
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+  if (response.status === 429) throw Error(errors.busy)
+  if (!response.ok || !result || result.error) {
+    const code = Object.prototype.hasOwnProperty.call(errors, result?.error) ? result.error : 'unavailable'
+    const error = Error(errors[code])
+    error.final = ['used', 'expired', 'day', 'events'].includes(code)
+    throw error
+  }
+  return result
+}
+
+export async function fetchScores(tab, signal) {
+  const result = await request('board', { tab }, signal)
+  if (!Array.isArray(result.rows)) throw Error(errors.unavailable)
+  return result
+}
+
+export async function beginRanking(rule, experienced, signal) {
+  const ticket = await request('start', { rule, experienced }, signal, 3000)
+  const { key, seed, day } = ticket
+  if (
+    typeof key !== 'string' ||
+    !key ||
+    !Number.isInteger(seed) ||
+    seed < 1 ||
+    seed > 0xffffffff ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    !Number.isFinite(Date.parse(day)) ||
+    ticket.rule !== rule ||
+    ticket.experienced !== experienced
+  )
+    throw Error(errors.unavailable)
+  const events = []
+  return {
+    day,
+    source: seeded(seed),
+    events,
+    async submit(name, token) {
+      if (!events.length || events.length > 10000) throw Error(errors.events)
+      // 本数・会心数は送らず、サーバー側で同じ出現順と操作から再計算する。
+      const receipt = await request('finish', { key, name, events, token }, null, 12000)
+      if (!Number.isSafeInteger(receipt.rank) || receipt.rank < 1 || !Number.isSafeInteger(receipt.best))
+        throw Error(errors.unavailable)
+      return receipt
+    },
   }
 }

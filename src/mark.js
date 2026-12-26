@@ -1,8 +1,8 @@
 export async function title(canvas, real = false) {
   if (document.fonts)
     await Promise.allSettled([
-      document.fonts.load('800 144px Round', '巻き割り'),
-      document.fonts.load('400 160px Dela', '3'),
+      document.fonts.load('800 144px Round', '薪割り'),
+      document.fonts.load('400 160px Dela', '３'),
     ])
   const c = canvas.getContext('2d')
   c.setTransform(1, 0, 0, 1, 0, 0)
@@ -16,19 +16,18 @@ export async function title(canvas, real = false) {
   )
   const ink = real ? '#22160d' : '#4a200f'
   const characters = [
-    ['巻', 215, 134, 165, -0.108, 1.04],
-    ['き', 373, 116, 144, -0.063, 1.06],
-    ['割', 530, 119, 166, 0.006, 1.05],
-    ['り', 678, 128, 147, 0.058, 1.05],
-    ['3', 838, 130, 201, 0.105, 1.14],
+    ['薪', 254, 130, 188, -0.093, 1.02],
+    ['割', 439, 117, 181, -0.025, 1.04],
+    ['り', 601, 126, 158, 0.047, 1.06],
+    ['３', 784, 132, 216, 0.093, 1.08],
   ]
   function layer(y, stroke, col) {
     for (const [letter, x, top, size, angle, sy] of characters) {
       c.save()
       c.translate(x, top + y)
       c.rotate(angle)
-      c.scale(1, sy)
-      c.font = letter === '3' ? '400 ' + size + 'px Dela' : '800 ' + size + 'px Round'
+      c.scale(letter === 'り' ? 1.12 : 1, sy)
+      c.font = letter === '３' ? '400 ' + size + 'px Dela' : '800 ' + size + 'px Round'
       if (stroke) {
         c.lineWidth = stroke
         c.strokeStyle = col
@@ -38,10 +37,10 @@ export async function title(canvas, real = false) {
       if (!stroke) {
         const grad = c.createLinearGradient(0, -size * 0.39, 0, size * 0.33)
         const colors = real
-          ? letter === '3'
+          ? letter === '３'
             ? ['#fff2bf', '#e5c585', '#daac65', '#ab7743']
             : ['#fffbed', '#fff1d2', '#f7e5c6', '#dfc7a2']
-          : letter === '3'
+          : letter === '３'
             ? ['#fff67a', '#ffcf1d', '#ff9d12', '#f46b09']
             : ['#fffef1', '#fffbe3', '#ffefb3', '#ffcc68']
         colors.forEach((v, i) => grad.addColorStop([0, 0.53, 0.55, 1][i], v))
@@ -69,12 +68,12 @@ export async function title(canvas, real = false) {
     c.restore()
   }
   if (!real) {
-    ray(106, 122, 3.67, 56)
-    ray(98, 157, 3.19, 60)
-    ray(103, 188, 2.77, 39)
-    ray(962, 123, -0.56, 52)
-    ray(965, 157, -0.08, 56)
-    ray(966, 186, 0.44, 39)
+    ray(127, 122, 3.67, 56)
+    ray(120, 157, 3.19, 60)
+    ray(126, 188, 2.77, 39)
+    ray(924, 123, -0.56, 52)
+    ray(930, 157, -0.08, 56)
+    ray(926, 186, 0.44, 39)
   }
   for (let j = real ? 8 : 16; j >= 0; j -= 4) layer(j, 34, ink)
   for (let j = 10; j >= 0; j -= 2) layer(j, 13, real ? '#714322' : '#a44a19')
@@ -106,6 +105,6 @@ export async function title(canvas, real = false) {
     c.restore()
   }
   if (real) return
-  leaf(149, 84, -1.29, 0.86)
-  leaf(144, 79, -0.41, 0.65)
+  leaf(168, 88, -1.29, 0.81)
+  leaf(162, 84, -0.41, 0.64)
 }

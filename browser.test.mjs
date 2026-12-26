@@ -65,7 +65,7 @@ try {
   assert.equal(new URL(links[1]).host, 'line.me')
   for (const link of links) {
     const text = new URL(link).searchParams.get('text')
-    assert.ok(text.includes('2本') && text.includes('#巻き割り3') && !text.includes('file:'))
+    assert.ok(text.includes('2本') && text.includes('#薪割り３') && !text.includes('file:'))
   }
   await shot('share')
   const ready = p.waitForEvent('download')
